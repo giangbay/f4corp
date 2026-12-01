@@ -2,22 +2,27 @@ import { useEffect } from "react";
 
 export default function ScrollProgress() {
   useEffect(() => {
+    const scrollContainer = document.querySelector(".app-main");
+    if (!scrollContainer) return undefined;
+
     const updateProgress = () => {
       const scrollableHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
+        scrollContainer.scrollHeight - scrollContainer.clientHeight;
       const progress =
-        scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0;
+        scrollableHeight > 0
+          ? scrollContainer.scrollTop / scrollableHeight
+          : 0;
       document.documentElement.style.setProperty(
         "--scroll-progress",
         String(progress),
       );
     };
 
-    window.addEventListener("scroll", updateProgress, { passive: true });
+    scrollContainer.addEventListener("scroll", updateProgress, { passive: true });
     window.addEventListener("resize", updateProgress);
     updateProgress();
     return () => {
-      window.removeEventListener("scroll", updateProgress);
+      scrollContainer.removeEventListener("scroll", updateProgress);
       window.removeEventListener("resize", updateProgress);
     };
   }, []);

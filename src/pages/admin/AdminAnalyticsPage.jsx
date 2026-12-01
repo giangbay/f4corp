@@ -34,7 +34,7 @@ export default function AdminAnalyticsPage() {
   const maxViews = Math.max(1, ...(report?.dailyViews.map(({ views }) => views) ?? []));
 
   return (
-    <section className="admin-insight-page">
+    <section className="admin-insight-page" id="phan-tich-truy-cap" data-section-label="Phân tích truy cập">
       <header className="admin-section-heading">
         <div>
           <span className="eyebrow">Thống kê truy cập</span>
@@ -68,7 +68,7 @@ export default function AdminAnalyticsPage() {
               <strong>{report.todayViews.toLocaleString("vi-VN")}</strong>
             </article>
           </div>
-          <section className="admin-analytics-chart">
+          <section className="admin-analytics-chart" id="luot-xem-theo-ngay" data-section-label="Lượt xem theo ngày">
             <header>
               <h3>Lượt xem theo ngày</h3>
               <span>{formatDate(report.startDate)} – {formatDate(report.endDate)}</span>
@@ -85,7 +85,7 @@ export default function AdminAnalyticsPage() {
               ))}
             </ol>
           </section>
-          <section className="admin-analytics-pages">
+          <section className="admin-analytics-pages" id="trang-pho-bien" data-section-label="Trang được xem nhiều">
             <h3>Trang được xem nhiều</h3>
             {report.popularPages.length === 0 ? (
               <p className="resource-message">Chưa có lượt xem được ghi nhận.</p>

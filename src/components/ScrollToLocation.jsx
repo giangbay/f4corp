@@ -5,13 +5,27 @@ export default function ScrollToLocation() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    const scrollContainer = document.querySelector(".app-main");
+    if (!scrollContainer) return;
+
     if (!hash) {
-      window.scrollTo(0, 0);
+      scrollContainer.scrollTo({ top: 0 });
       return;
     }
 
     requestAnimationFrame(() => {
-      document.getElementById(hash.slice(1))?.scrollIntoView();
+      const target = document.getElementById(hash.slice(1));
+      if (!target) return;
+      const containerBounds = scrollContainer.getBoundingClientRect();
+      const targetBounds = target.getBoundingClientRect();
+      scrollContainer.scrollTo({
+        top:
+          scrollContainer.scrollTop +
+          targetBounds.top -
+          containerBounds.top -
+          12,
+        behavior: "smooth",
+      });
     });
   }, [pathname, hash]);
 

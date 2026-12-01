@@ -86,7 +86,7 @@ export default function MenuItemPage() {
         image={galleryImages[0].url}
         structuredData={structuredData}
       />
-      <section className="menu-item-section">
+      <section className="menu-item-section" id="chi-tiet-mon" data-section-label="Chi tiết món">
         <div className="container">
           <nav className="menu-breadcrumb" aria-label="Điều hướng">
             <Link to="/">Trang chủ</Link>
@@ -168,6 +168,8 @@ export default function MenuItemPage() {
               </article>
               <section
                 className="menu-item-introduction"
+                id="gioi-thieu-mon"
+                data-section-label="Giới thiệu món"
                 aria-labelledby="menu-introduction-heading"
               >
                 <span className="eyebrow">Câu chuyện hương vị</span>
@@ -184,6 +186,8 @@ export default function MenuItemPage() {
               {user?.role === "admin" && bestSellerItems.length > 0 && (
                 <section
                   className="best-seller-recommendations"
+                  id="mon-ban-chay"
+                  data-section-label="Món bán chạy"
                   aria-labelledby="best-seller-heading"
                 >
                   <div className="best-seller-heading">

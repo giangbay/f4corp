@@ -12,7 +12,7 @@ export default function OrdersPage() {
   if (!["staff", "admin"].includes(user.role)) return <Navigate to="/menu" replace />;
 
   return (
-    <section className="admin-page">
+    <section className="admin-page" id="don-hang-cua-toi" data-section-label="Đơn hàng">
       <div className="container">
         <div className="admin-heading">
           <div>

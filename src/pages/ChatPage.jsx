@@ -245,7 +245,7 @@ export default function ChatPage() {
   if (!user) return <Navigate to="/login" replace state={{ from: "/chat" }} />;
 
   return (
-    <section className="chat-page">
+    <section className="chat-page" id="cong-dong-moc" data-section-label="Cộng đồng Mộc Nhiên">
       <div className="chat-container">
         <div className="chat-heading">
           <span className="eyebrow">Cộng đồng Mộc Nhiên</span>

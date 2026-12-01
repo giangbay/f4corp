@@ -65,7 +65,7 @@ export default function MenuPage() {
 
   return (
     <>
-      <section className="menu-section" id="thuc-don">
+      <section className="menu-section" id="thuc-don" data-section-label="Thực đơn">
         <div className="container">
           <div className="section-heading">
             <div>

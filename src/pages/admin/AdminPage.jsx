@@ -1,19 +1,5 @@
-import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
+import { Link, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
-
-const ADMIN_LINKS = [
-  { to: "/admin", label: "Tổng quan", end: true },
-  { to: "/admin/menu", label: "Thực đơn" },
-  { to: "/admin/orders", label: "Đơn hàng" },
-  { to: "/admin/revenue", label: "Doanh thu" },
-  { to: "/admin/health", label: "Sức khỏe website" },
-  { to: "/admin/seo", label: "Tình trạng SEO" },
-  { to: "/admin/analytics", label: "Lượt truy cập" },
-  { to: "/admin/payroll", label: "Bảng công & lương" },
-  { to: "/admin/staff", label: "Tạo nhân viên" },
-  { to: "/admin/accounts", label: "Tài khoản" },
-  { to: "/shifts", label: "Lịch đăng ký ca" },
-];
 
 export default function AdminPage() {
   const { user, loading } = useAuth();
@@ -27,7 +13,7 @@ export default function AdminPage() {
   }
 
   return (
-    <section className="admin-page">
+    <section className="admin-page" id="khu-vuc-quan-tri" data-section-label="Không gian quản trị">
       <div className="container">
         <header className="admin-shell-heading">
           <div>
@@ -37,11 +23,6 @@ export default function AdminPage() {
           </div>
           <Link className="button button-outline" to="/">Xem website</Link>
         </header>
-        <nav className="admin-nav" aria-label="Danh sách chức năng quản trị">
-          {ADMIN_LINKS.map(({ to, label, end }) => (
-            <NavLink key={to} to={to} end={end}>{label}</NavLink>
-          ))}
-        </nav>
         <Outlet />
       </div>
     </section>

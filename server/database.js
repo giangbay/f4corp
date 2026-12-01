@@ -283,6 +283,19 @@ export async function initializeDatabase() {
       INDEX staff_shifts_date_idx (shift_date, start_time)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+    CREATE TABLE IF NOT EXISTS staff_shift_history (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      shift_id BIGINT UNSIGNED NOT NULL,
+      actor_name VARCHAR(60) NOT NULL,
+      staff_name VARCHAR(60) NOT NULL,
+      action ENUM('registered', 'cancelled', 'approved') NOT NULL,
+      shift_date DATE NOT NULL,
+      start_time TIME NOT NULL,
+      end_time TIME NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX staff_shift_history_created_idx (created_at, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
     CREATE TABLE IF NOT EXISTS posts (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
       user_id BIGINT UNSIGNED NOT NULL,

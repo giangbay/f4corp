@@ -86,7 +86,12 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="admin-dashboard">
-      <section className="admin-dashboard-summary" aria-label="Tổng quan tài khoản">
+      <section
+        className="admin-dashboard-summary"
+        id="tong-quan-quan-tri"
+        data-section-label="Tổng quan quản trị"
+        aria-label="Tổng quan tài khoản"
+      >
         <div className="admin-dashboard-summary-copy">
           <span className="eyebrow">Bảng điều khiển</span>
           <h2>Công việc hôm nay</h2>

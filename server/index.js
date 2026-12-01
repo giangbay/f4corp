@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { createServer } from "node:http";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import { resolve } from "node:path";
@@ -30,14 +30,26 @@ import {
   verifyPassword,
 } from "./auth.js";
 
+const isProduction =
+  process.env.NODE_ENV === "production" || process.argv.includes("--production");
+const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const distDirectory = resolve(projectRoot, "dist");
+const indexFile = resolve(distDirectory, "index.html");
+const port = Number(process.env.PORT ?? 3001);
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error("PORT must be an integer between 1 and 65535.");
+}
+if (isProduction && !existsSync(indexFile)) {
+  throw new Error("Production build not found. Run `npm run build` before `npm start`.");
+}
+
 await initializeDatabase();
 await bootstrapAdmin();
 
 const app = express();
 const httpServer = createServer(app);
 const io = new SocketServer(httpServer);
-const port = Number(process.env.PORT ?? 3001);
-const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const uploadsDirectory = resolve(projectRoot, "public", "uploads");
 mkdirSync(uploadsDirectory, { recursive: true });
 const menuImageUpload = multer({
@@ -57,9 +69,6 @@ const menuImageUpload = multer({
     }
   },
 });
-const isProduction =
-  process.env.NODE_ENV === "production" || process.argv.includes("--production");
-
 function getVietnamDateTime() {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
@@ -744,6 +753,62 @@ app.get(
   }),
 );
 
+app.get(
+  "/api/admin/revenue",
+  requireAuth,
+  requireAdmin,
+  asyncRoute(async (request, response) => {
+    const month = request.query.month;
+    if (
+      typeof month !== "string" ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+      Number(month.slice(0, 4)) < 1000 ||
+      Number(month.slice(0, 4)) > 9998
+    ) {
+      response.status(400).json({ error: "Tháng cần xem không hợp lệ." });
+      return;
+    }
+
+    const year = month.slice(0, 4);
+    const [daily, monthly] = await Promise.all([
+      many(`
+        SELECT DATE_FORMAT(DATE_ADD(created_at, INTERVAL 7 HOUR), '%Y-%m-%d') AS period,
+          COALESCE(SUM(total), 0) AS total, COUNT(*) AS orderCount
+        FROM orders
+        WHERE status = 'completed'
+          AND DATE_FORMAT(DATE_ADD(created_at, INTERVAL 7 HOUR), '%Y-%m') = ?
+        GROUP BY DATE_FORMAT(DATE_ADD(created_at, INTERVAL 7 HOUR), '%Y-%m-%d')
+        ORDER BY period
+      `, [month]),
+      many(`
+        SELECT DATE_FORMAT(DATE_ADD(created_at, INTERVAL 7 HOUR), '%Y-%m') AS period,
+          COALESCE(SUM(total), 0) AS total, COUNT(*) AS orderCount
+        FROM orders
+        WHERE status = 'completed'
+          AND DATE_FORMAT(DATE_ADD(created_at, INTERVAL 7 HOUR), '%Y') = ?
+        GROUP BY DATE_FORMAT(DATE_ADD(created_at, INTERVAL 7 HOUR), '%Y-%m')
+        ORDER BY period
+      `, [year]),
+    ]);
+
+    response.setHeader("Cache-Control", "no-store");
+    response.json({
+      month,
+      year,
+      daily: daily.map((item) => ({
+        period: item.period,
+        total: Number(item.total),
+        orderCount: Number(item.orderCount),
+      })),
+      monthly: monthly.map((item) => ({
+        period: item.period,
+        total: Number(item.total),
+        orderCount: Number(item.orderCount),
+      })),
+    });
+  }),
+);
+
 app.patch(
   "/api/orders/:orderId/status",
   requireAuth,
@@ -1156,6 +1221,27 @@ app.get(
   }),
 );
 
+app.get(
+  "/api/admin/staff-shift-history",
+  requireAuth,
+  requireAdmin,
+  asyncRoute(async (_request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    const history = await many(`
+      SELECT id, shift_id AS shiftId, actor_name AS actorName,
+        staff_name AS staffName, action,
+        DATE_FORMAT(shift_date, '%Y-%m-%d') AS shiftDate,
+        TIME_FORMAT(start_time, '%H:%i') AS startTime,
+        TIME_FORMAT(end_time, '%H:%i') AS endTime,
+        created_at AS createdAt
+      FROM staff_shift_history
+      ORDER BY created_at DESC, id DESC
+      LIMIT 200
+    `);
+    response.json(history.map((item) => ({ ...item, id: Number(item.id) })));
+  }),
+);
+
 app.post(
   "/api/staff-shifts",
   chatWriteLimiter,
@@ -1265,10 +1351,23 @@ app.post(
         WHERE staff_shifts.id = ?
       `, [result.insertId]);
       const shift = rows[0];
+      await connection.execute(`
+        INSERT INTO staff_shift_history
+          (shift_id, actor_name, staff_name, action, shift_date, start_time, end_time)
+        VALUES (?, ?, ?, 'registered', ?, ?, ?)
+      `, [
+        result.insertId,
+        request.user.name,
+        shift.staffName,
+        shiftDate,
+        startTime,
+        endTime,
+      ]);
       await connection.commit();
       transactionStarted = false;
 
       io.emit("staff-shift:created", shift);
+      io.emit("staff-shift:history-updated");
       response.status(201).json(shift);
     } catch (error) {
       if (transactionStarted) {
@@ -1302,9 +1401,14 @@ app.patch(
 
     const shift = await one(`
       SELECT id, is_approved AS isApproved,
-        check_in_at AS checkInAt, check_out_at AS checkOutAt
+        check_in_at AS checkInAt, check_out_at AS checkOutAt,
+        users.name AS staffName,
+        DATE_FORMAT(shift_date, '%Y-%m-%d') AS shiftDate,
+        TIME_FORMAT(start_time, '%H:%i') AS startTime,
+        TIME_FORMAT(end_time, '%H:%i') AS endTime
       FROM staff_shifts
-      WHERE id = ?
+      JOIN users ON users.id = staff_shifts.user_id
+      WHERE staff_shifts.id = ?
     `, [shiftId]);
     if (!shift) {
       response.status(404).json({ error: "Không tìm thấy ca làm này." });
@@ -1321,18 +1425,47 @@ app.patch(
       return;
     }
 
-    const result = await execute(`
-      UPDATE staff_shifts
-      SET is_approved = TRUE
-      WHERE id = ? AND is_approved = FALSE
-        AND check_in_at IS NULL AND check_out_at IS NULL
-    `, [shiftId]);
-    if (result.affectedRows !== 1) {
-      response.status(409).json({ error: "Lịch ca vừa được cập nhật. Hãy tải lại trang." });
-      return;
+    const connection = await database.getConnection();
+    let transactionStarted = false;
+    try {
+      await connection.beginTransaction();
+      transactionStarted = true;
+      const [result] = await connection.execute(`
+        UPDATE staff_shifts
+        SET is_approved = TRUE
+        WHERE id = ? AND is_approved = FALSE
+          AND check_in_at IS NULL AND check_out_at IS NULL
+      `, [shiftId]);
+      if (result.affectedRows !== 1) {
+        await connection.rollback();
+        transactionStarted = false;
+        response.status(409).json({ error: "Lịch ca vừa được cập nhật. Hãy tải lại trang." });
+        return;
+      }
+
+      await connection.execute(`
+        INSERT INTO staff_shift_history
+          (shift_id, actor_name, staff_name, action, shift_date, start_time, end_time)
+        VALUES (?, ?, ?, 'approved', ?, ?, ?)
+      `, [
+        shiftId,
+        request.user.name,
+        shift.staffName,
+        shift.shiftDate,
+        shift.startTime,
+        shift.endTime,
+      ]);
+      await connection.commit();
+      transactionStarted = false;
+    } catch (error) {
+      if (transactionStarted) await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
     }
 
     io.emit("staff-shift:approval-updated", { id: shiftId, isApproved: true });
+    io.emit("staff-shift:history-updated");
     response.json({ id: shiftId, isApproved: true });
   }),
 );
@@ -1676,14 +1809,16 @@ app.delete(
     }
 
     const shift = await one(`
-      SELECT id, user_id AS userId,
+      SELECT staff_shifts.id, staff_shifts.user_id AS userId,
+        users.name AS staffName,
         DATE_FORMAT(shift_date, '%Y-%m-%d') AS shiftDate,
         TIME_FORMAT(start_time, '%H:%i') AS startTime,
         TIME_FORMAT(end_time, '%H:%i') AS endTime,
         is_completed AS isCompleted,
         check_in_at AS checkInAt, check_out_at AS checkOutAt
       FROM staff_shifts
-      WHERE id = ?
+      JOIN users ON users.id = staff_shifts.user_id
+      WHERE staff_shifts.id = ?
     `, [shiftId]);
     if (!shift) {
       response.status(404).json({ error: "Không tìm thấy ca làm này." });
@@ -1718,13 +1853,40 @@ app.delete(
       return;
     }
 
-    const result = await execute("DELETE FROM staff_shifts WHERE id = ?", [shiftId]);
-    if (result.affectedRows !== 1) {
-      response.status(404).json({ error: "Ca làm này đã được hủy." });
-      return;
+    const connection = await database.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [result] = await connection.execute(
+        "DELETE FROM staff_shifts WHERE id = ?",
+        [shiftId],
+      );
+      if (result.affectedRows !== 1) {
+        await connection.rollback();
+        response.status(404).json({ error: "Ca làm này đã được hủy." });
+        return;
+      }
+      await connection.execute(`
+        INSERT INTO staff_shift_history
+          (shift_id, actor_name, staff_name, action, shift_date, start_time, end_time)
+        VALUES (?, ?, ?, 'cancelled', ?, ?, ?)
+      `, [
+        shiftId,
+        request.user.name,
+        shift.staffName,
+        shift.shiftDate,
+        shift.startTime,
+        shift.endTime,
+      ]);
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
     }
 
     io.emit("staff-shift:deleted", { id: shiftId });
+    io.emit("staff-shift:history-updated");
     response.status(204).end();
   }),
 );
@@ -2128,10 +2290,9 @@ app.use("/api", (_request, response) => {
 });
 
 if (isProduction) {
-  const distDirectory = resolve(projectRoot, "dist");
   app.use(express.static(distDirectory));
   app.get("*", (_request, response) => {
-    response.sendFile(resolve(distDirectory, "index.html"));
+    response.sendFile(indexFile);
   });
 }
 

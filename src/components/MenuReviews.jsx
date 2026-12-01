@@ -94,7 +94,12 @@ export default function MenuReviews({ menuId, menuName }) {
   }
 
   return (
-    <section className="menu-reviews" aria-labelledby="menu-reviews-heading">
+    <section
+      className="menu-reviews"
+      id={`danh-gia-${menuId}`}
+      data-section-label="Đánh giá"
+      aria-labelledby="menu-reviews-heading"
+    >
       <div className="menu-reviews-heading">
         <div>
           <span className="eyebrow">Cảm nhận từ khách hàng</span>

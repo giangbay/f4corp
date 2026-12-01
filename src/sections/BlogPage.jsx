@@ -116,7 +116,7 @@ export default function BlogPage() {
   if (blogId) {
     const article = resource.data?.id ? resource.data : null;
     return (
-      <section className="blog-page">
+      <section className="blog-page" id="blog-bai-viet" data-section-label="Bài viết">
         <div className="blog-container">
           <Link className="text-link" to="/blog">← Tất cả bài viết</Link>
           {resource.loading && <p className="resource-message">Đang tải bài viết…</p>}
@@ -148,7 +148,7 @@ export default function BlogPage() {
   const articles = Array.isArray(resource.data) ? resource.data : [];
 
   return (
-    <section className="blog-page">
+    <section className="blog-page" id="blog-danh-sach" data-section-label="Danh sách bài viết">
       <div className="blog-container">
         <header className="blog-heading">
           <span className="eyebrow">Nhật ký từ Mộc</span>

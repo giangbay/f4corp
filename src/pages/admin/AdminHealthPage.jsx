@@ -58,7 +58,7 @@ export default function AdminHealthPage() {
     : [];
 
   return (
-    <section className="admin-insight-page">
+    <section className="admin-insight-page" id="suc-khoe-website" data-section-label="Sức khỏe website">
       <header className="admin-section-heading">
         <div>
           <span className="eyebrow">Vận hành</span>

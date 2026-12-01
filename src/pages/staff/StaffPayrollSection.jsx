@@ -341,7 +341,7 @@ export default function StaffPayrollSection({ isAdmin = false }) {
   }
 
   return (
-    <section className="staff-payroll-page">
+    <section className="staff-payroll-page" id="bang-cong" data-section-label="Bảng công">
       <header className="staff-payroll-heading">
         <div>
           <p className="eyebrow">{isAdmin ? "QUẢN LÝ NHÂN SỰ" : "CA LÀM CỦA TÔI"}</p>
@@ -407,7 +407,7 @@ export default function StaffPayrollSection({ isAdmin = false }) {
         </div>
       )}
 
-      <section className="attendance-list">
+      <section className="attendance-list" id="danh-sach-ca-lam" data-section-label="Danh sách ca làm">
         <div className="attendance-list-heading">
           <div>
             <h2>{isAdmin ? "Các ca đã đăng ký" : "Ca làm của tôi"}</h2>

@@ -50,7 +50,7 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="auth-page">
+    <section className="auth-page" id="dang-nhap" data-section-label="Đăng nhập">
       <div className="auth-card">
         <span className="eyebrow">Mộc Nhiên chào bạn</span>
         {showForgotPassword ? (

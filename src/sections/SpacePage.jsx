@@ -3,7 +3,7 @@ import CommentsSection from "./CommentsSection.jsx";
 export default function SpacePage() {
   return (
     <>
-      <section className="intro space-page" id="khong-gian">
+      <section className="intro space-page" id="khong-gian" data-section-label="Không gian">
         <div className="intro-grid container">
           <div className="intro-copy">
             <span className="eyebrow">Không gian Mộc Nhiên</span>

@@ -38,7 +38,7 @@ export default function AdminAccountsPage() {
   }, [role, search, users]);
 
   return (
-    <section className="admin-users admin-single-section">
+    <section className="admin-users admin-single-section" id="danh-sach-tai-khoan" data-section-label="Danh sách tài khoản">
       <header className="admin-section-heading">
         <div>
           <span className="eyebrow">Quản lý truy cập</span>

@@ -33,7 +33,7 @@ export default function AdminStaffPage() {
   }
 
   return (
-    <section className="admin-users admin-single-section">
+    <section className="admin-users admin-single-section" id="tao-nhan-vien" data-section-label="Tạo tài khoản nhân viên">
       <header className="admin-section-heading">
         <div>
           <span className="eyebrow">Nhân sự</span>

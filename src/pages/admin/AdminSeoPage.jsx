@@ -28,7 +28,7 @@ export default function AdminSeoPage() {
   const issues = report?.checks.filter((check) => check.status !== "ok").length ?? 0;
 
   return (
-    <section className="admin-insight-page">
+    <section className="admin-insight-page" id="tinh-trang-seo" data-section-label="Tình trạng SEO">
       <header className="admin-section-heading">
         <div>
           <span className="eyebrow">Khả năng tìm kiếm</span>

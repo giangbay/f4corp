@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 export default function StoryPage() {
   return (
-    <section className="intro" id="cau-chuyen">
+    <section className="intro" id="cau-chuyen" data-section-label="Câu chuyện của Mộc">
       <div className="intro-grid container">
         <div className="intro-copy">
           <span className="eyebrow">Chuyện của Mộc</span>

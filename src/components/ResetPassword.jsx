@@ -52,7 +52,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <section className="auth-page">
+    <section className="auth-page" id="dat-lai-mat-khau" data-section-label="Đặt lại mật khẩu">
       <div className="auth-card">
         <span className="eyebrow">Mộc Nhiên chào bạn</span>
         <h1>Đặt lại mật khẩu</h1>

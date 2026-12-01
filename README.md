@@ -5,7 +5,7 @@ MySQL chạy riêng bằng Docker Compose.
 
 ## Chạy trên máy
 
-Yêu cầu Node.js 22.13 trở lên, Docker Engine và Docker Compose.
+Yêu cầu Node.js 22.13 trở lên, Docker Engine và Docker Compose hỗ trợ `--wait`.
 
 ```sh
 cp .env.example .env
@@ -38,8 +38,9 @@ npm run db:logs
 npm run db:down
 ```
 
-Volume `mysql_data` lưu dữ liệu MySQL qua các lần khởi động. `npm run db:down`
-giữ volume và dữ liệu. Chỉ khi cần xóa dữ liệu local hoàn toàn mới chạy
+`npm run db:up` đợi healthcheck MySQL thành công trước khi trả về. Volume
+`mysql_data` lưu dữ liệu MySQL qua các lần khởi động. `npm run db:down` giữ
+volume và dữ liệu. Chỉ khi cần xóa dữ liệu local hoàn toàn mới chạy
 `docker compose down --volumes`; lệnh này sẽ xóa database local.
 
 Tạo bản build và chạy bằng Express:
@@ -154,6 +155,52 @@ API tự tạo các bảng MySQL cho thực đơn, tài khoản mẫu, đơn hà
 Tài khoản và đơn hàng mẫu cũ không có mật khẩu đăng nhập. Tài khoản admin chỉ
 được tạo lần đầu khi cấu hình biến môi trường; nếu email admin đã tồn tại với
 vai trò khác, máy chủ sẽ dừng thay vì tự nâng quyền tài khoản đó.
+
+## Triển khai trên VPS
+
+Ứng dụng production cần Node.js 22.13 trở lên, MySQL 8.4 (local hoặc managed)
+và HTTPS qua reverse proxy. Clone mã nguồn, cấu hình `.env`, build frontend rồi
+chạy API phục vụ cả giao diện lẫn các endpoint `/api` và Socket.IO:
+
+```sh
+git clone <URL-repository-Git> moc-nhien-coffee
+cd moc-nhien-coffee
+cp .env.example .env
+nano .env
+npm ci
+npm run build
+NODE_ENV=production npm start
+```
+
+Trong `.env`, bắt buộc cấu hình `MYSQL_HOST`, `MYSQL_DATABASE`, `MYSQL_USER`
+và `MYSQL_PASSWORD` trỏ đến database có thể truy cập từ VPS. Nếu dùng MySQL
+trong Docker Compose trên cùng máy, giữ `MYSQL_HOST=127.0.0.1`,
+`MYSQL_BIND_ADDRESS=127.0.0.1` và đặt cả `MYSQL_PASSWORD` lẫn
+`MYSQL_ROOT_PASSWORD` thành giá trị riêng, đủ mạnh; `npm run db:up` chờ MySQL
+sẵn sàng. Nếu dùng dịch vụ MySQL managed, hãy tạo trước database
+`MYSQL_DATABASE` và cấp `MYSQL_USER` quyền đọc/ghi dữ liệu cũng như tạo, sửa
+bảng. Không mở cổng MySQL ra Internet.
+
+Đặt `SITE_URL=https://ten-mien-cua-ban` và tạo admin lần đầu bằng
+`ADMIN_EMAIL` cùng `ADMIN_PASSWORD` (14–128 ký tự). Cấu hình SMTP nếu cần chức
+năng gửi email đặt lại mật khẩu. Production start mặc định nghe cổng `3001`
+(có thể đổi bằng `PORT`) và yêu cầu build `dist` đã tồn tại; nếu chưa build,
+tiến trình sẽ dừng với thông báo hướng dẫn thay vì chạy mà không có giao diện.
+
+Đặt Nginx hoặc reverse proxy tương đương trước Node, chuyển tiếp mọi đường dẫn
+đến `127.0.0.1:3001` và giữ header `Host`, `X-Forwarded-Proto`. Bật
+`proxy_http_version 1.1`, `Upgrade` và `Connection` để Socket.IO có thể nâng
+cấp kết nối WebSocket; đặt `client_max_body_size` ít nhất `6m` nếu cần tải ảnh
+lên (giới hạn phía ứng dụng là 5 MB). Chỉ mở cổng HTTPS của proxy ra Internet;
+không mở trực tiếp cổng Node hoặc MySQL. Dùng systemd/PM2 để tự khởi động lại
+ứng dụng sau khi VPS reboot. Tài khoản chạy Node phải có quyền ghi vào
+`public/uploads`; sao lưu thư mục này cùng database vì ảnh tải lên không nằm
+trong database.
+
+Mỗi lần cập nhật mã nguồn, cài dependencies theo `package-lock.json`, chạy
+`npm run build`, rồi khởi động lại tiến trình Node. Không cần chạy Vite hoặc
+public thư mục `dist` riêng: Express phục vụ SPA và API cùng origin để đăng
+nhập, đặt hàng và cập nhật Socket.IO hoạt động đúng.
 
 ## Git, triển khai và dữ liệu hiện có
 

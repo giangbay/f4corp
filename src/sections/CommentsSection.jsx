@@ -58,7 +58,7 @@ export default function CommentsSection() {
   );
 
   return (
-    <section className="comments-section">
+    <section className="comments-section" id="goc-chia-se" data-section-label="Góc chia sẻ">
       <div className="comments-layout container">
         <div>
           <span className="eyebrow">Lời thương gửi Mộc</span>

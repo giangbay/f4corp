@@ -1,6 +1,6 @@
 export default function VisitPage() {
   return (
-    <section className="visit" id="ghe-choi">
+    <section className="visit" id="ghe-choi" data-section-label="Ghé chơi">
       <div className="visit-grid container">
         <div className="visit-copy">
           <span className="eyebrow">Mộc ở đây nè</span>
