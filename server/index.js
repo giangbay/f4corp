@@ -24,6 +24,8 @@ import {
   requireAdmin,
   requireAuth,
   requireStaffOrAdmin,
+  requestPasswordReset,
+  resetPasswordWithToken,
   sessionCookie,
   verifyPassword,
 } from "./auth.js";
@@ -146,6 +148,7 @@ app.use(helmet({
 }));
 app.use(express.json({ limit: "32kb" }));
 app.use("/uploads", express.static(uploadsDirectory));
+
 app.use("/api/auth", (_request, response, next) => {
   response.setHeader("Cache-Control", "no-store");
   next();
@@ -167,6 +170,13 @@ const loginLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Bạn đã thử quá nhiều lần. Vui lòng chờ và thử lại." },
+});
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Bạn đã yêu cầu đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau." },
 });
 const registrationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -348,6 +358,39 @@ io.use(authenticateSocket);
 io.on("connection", (socket) => {
   socket.join("chat");
 });
+
+app.post(
+  "/api/auth/forgot-password",
+  passwordResetLimiter,
+  asyncRoute(async (request, response) => {
+    const email = typeof request.body?.email === "string" ? request.body.email : "";
+    await requestPasswordReset(email);
+    response.json({
+      message:
+        "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được tạo.",
+    });
+  }),
+);
+
+app.post(
+  "/api/auth/reset-password",
+  passwordResetLimiter,
+  asyncRoute(async (request, response) => {
+    const token = typeof request.body?.token === "string" ? request.body.token : "";
+    const newPassword =
+      typeof request.body?.newPassword === "string" ? request.body.newPassword : "";
+
+    const result = await resetPasswordWithToken(token, newPassword);
+    if (result.error) {
+      response.status(400).json({ error: result.error });
+      return;
+    }
+
+    response.json({
+      message: "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.",
+    });
+  }),
+);
 
 app.get("/api/auth/me", asyncRoute(async (request, response) => {
   response.json({ user: await getSessionUser(readSessionToken(request)) });
@@ -2122,3 +2165,5 @@ function shutdown() {
 
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+
+

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchApi } from "./api.js";
+import { fetchApi } from "../../api.js";
 
 const STATUS_LABELS = {
   ok: "Đạt",

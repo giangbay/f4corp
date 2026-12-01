@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchApi } from "./api.js";
+import { fetchApi } from "../../api.js";
 
 function formatUptime(seconds) {
   const days = Math.floor(seconds / 86400);

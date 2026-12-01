@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 const INLINE_PATTERN = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\[[^\]\n]+\]\([^) \n]+\))/g;
 const BLOCK_PATTERN = /^(#{1,3}\s+|>\s*|[-*]\s+|\d+\.\s+)/;
@@ -167,6 +167,7 @@ export default function RichTextEditor({
   placeholder,
 }) {
   const textareaRef = useRef(null);
+  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
 
   function applyAction(action) {
     const textarea = textareaRef.current;
@@ -205,7 +206,18 @@ export default function RichTextEditor({
 
   return (
     <div className="rich-text-editor">
-      <label htmlFor={id}>{label}</label>
+      <div className="rich-text-editor-heading">
+        <label htmlFor={id}>{label}</label>
+        <button
+          aria-expanded={isPreviewVisible}
+          aria-controls={`${id}-preview`}
+          className="rich-text-preview-toggle"
+          onClick={() => setIsPreviewVisible((visible) => !visible)}
+          type="button"
+        >
+          {isPreviewVisible ? "Ẩn xem trước" : "Xem trước"}
+        </button>
+      </div>
       <div className="rich-text-toolbar" role="group" aria-label="Định dạng nội dung">
         {TOOLBAR_ACTIONS.map((action) => (
           <button
@@ -230,13 +242,30 @@ export default function RichTextEditor({
         rows={rows}
         placeholder={placeholder}
         required={required}
+        aria-describedby={`${id}-help${maxLength ? ` ${id}-character-count` : ""}`}
       />
+      <div
+        className="rich-text-editor-preview"
+        hidden={!isPreviewVisible}
+        id={`${id}-preview`}
+        role="region"
+        aria-label="Bản xem trước nội dung"
+      >
+        {isPreviewVisible &&
+          (value.trim() ? (
+            <RichTextContent content={value} />
+          ) : (
+            <p className="rich-text-editor-preview-empty">
+              Nội dung xem trước sẽ hiển thị tại đây.
+            </p>
+          ))}
+      </div>
       {maxLength && (
-        <span className="admin-character-count">
+        <span className="admin-character-count" id={`${id}-character-count`}>
           {value.length.toLocaleString("vi-VN")}/{maxLength.toLocaleString("vi-VN")} ký tự
         </span>
       )}
-      <div className="rich-text-editor-help">
+      <div className="rich-text-editor-help" id={`${id}-help`}>
         Hỗ trợ in đậm, in nghiêng, tiêu đề, danh sách, trích dẫn và đường dẫn.
       </div>
     </div>

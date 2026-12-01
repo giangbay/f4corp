@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchApi } from "./api.js";
+import { fetchApi } from "../../api.js";
 
 function formatPrice(amount) {
   return `${Number(amount).toLocaleString("vi-VN")}đ`;

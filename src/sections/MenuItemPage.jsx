@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "../AuthContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 import { useApiResource } from "../api.js";
 import MenuItemSidebar from "../components/MenuItemSidebar.jsx";
 import MenuReviews from "../components/MenuReviews.jsx";

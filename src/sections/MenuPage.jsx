@@ -4,7 +4,7 @@ import { useApiResource } from "../api.js";
 import ResourceStatus from "../components/ResourceStatus.jsx";
 import { getMenuCategoryLabel, MENU_CATEGORIES } from "../menuCategories.js";
 import { getMenuItemPath } from "../menuSlug.js";
-import { useOrder } from "../OrderContext.jsx";
+import { useOrder } from "../context/OrderContext.jsx";
 
 function MenuCard({ item, onAdd }) {
   return (

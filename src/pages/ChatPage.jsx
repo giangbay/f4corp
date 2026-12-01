@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
-import { fetchApi } from "./api.js";
-import { useAuth } from "./AuthContext.jsx";
+import { fetchApi } from "../api.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function formatDate(value) {
   return new Date(value).toLocaleString("vi-VN", {

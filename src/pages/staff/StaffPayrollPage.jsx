@@ -1,6 +1,6 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "./AuthContext.jsx";
-import StaffPayrollSection from "./StaffPayrollSection.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
+import StaffPayrollSection from "../staff/StaffPayrollSection.jsx";
 
 export default function StaffPayrollPage() {
   const { user, loading } = useAuth();

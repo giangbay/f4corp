@@ -1138,11 +1138,38 @@ img {
   gap: 8px;
 }
 
+.rich-text-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .rich-text-editor > label,
+.rich-text-editor-heading > label,
 .blog-editor-form > label {
   margin-top: 3px;
   font-size: 11px;
   font-weight: 600;
+}
+
+.rich-text-preview-toggle {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--green);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.rich-text-preview-toggle:hover,
+.rich-text-preview-toggle:focus-visible {
+  border-color: var(--green);
+  outline: 2px solid #435b451a;
+  outline-offset: 1px;
 }
 
 .rich-text-toolbar {
@@ -1197,6 +1224,22 @@ img {
   color: var(--muted);
   font-size: 10px;
   line-height: 1.5;
+}
+
+.rich-text-editor-preview {
+  min-width: 0;
+  min-height: 96px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.rich-text-editor-preview-empty {
+  margin: 0;
+  color: var(--muted);
 }
 
 .rich-text-content > :first-child {

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "./AuthContext.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { ForgotPasswordForm } from "../../components/ForgotPasswordForm.jsx";
 
 export default function LoginPage() {
   const { user, loading, signIn, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState("login");
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,6 +53,15 @@ export default function LoginPage() {
     <section className="auth-page">
       <div className="auth-card">
         <span className="eyebrow">Mộc Nhiên chào bạn</span>
+        {showForgotPassword ? (
+          <ForgotPasswordForm
+            onBackToLogin={() => {
+              setShowForgotPassword(false);
+              setError("");
+            }}
+          />
+        ) : (
+          <>
         <h1>{mode === "login" ? "Đăng nhập" : "Tạo tài khoản khách hàng"}</h1>
         <p className="auth-description">
           {mode === "login"
@@ -119,6 +130,18 @@ export default function LoginPage() {
           {mode === "register" && (
             <span className="field-hint">Tối thiểu 10 ký tự.</span>
           )}
+          {mode === "login" && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    setShowForgotPassword(true);
+                    setError("");
+                  }}
+                >
+                  Quên mật khẩu?
+                </button>
+              )}
           {error && <p className="form-message form-message-error" role="alert">{error}</p>}
           <button className="button" type="submit" disabled={isSubmitting || loading}>
             {isSubmitting
@@ -131,6 +154,8 @@ export default function LoginPage() {
         <Link className="text-link auth-back-link" to="/">
           ← Trở về trang chủ
         </Link>
+        </>
+        )}
       </div>
     </section>
   );

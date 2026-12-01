@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
-import { fetchApi, useApiResource } from "./api.js";
-import { useAuth } from "./AuthContext.jsx";
+import { fetchApi, useApiResource } from "../../api.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const SHIFT_OPTIONS = [
   { name: "Sáng", tone: "morning", startTime: "07:00", endTime: "12:00" },

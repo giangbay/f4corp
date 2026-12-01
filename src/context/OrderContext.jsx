@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { fetchApi } from "./api.js";
+import { fetchApi } from "../api.js";
 import { useAuth } from "./AuthContext.jsx";
 
 const OrderContext = createContext(null);

@@ -5,7 +5,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useAuth } from "../AuthContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);

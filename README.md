@@ -23,6 +23,14 @@ Sao chép `.env.example` thành `.env` và điền mật khẩu dài, ngẫu nhi
 Điền `ADMIN_EMAIL` và `ADMIN_PASSWORD` (tối thiểu 14 ký tự) nếu cần tạo tài
 khoản quản trị; để trống hai biến này thì không tạo admin.
 
+Đặt lại mật khẩu gửi email qua SMTP. Cấu hình `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_SECURE`, `SMTP_USER` và `SMTP_PASSWORD` trong `.env`; `SMTP_FROM` có thể
+để trống để dùng địa chỉ tài khoản SMTP. Khi chạy local chưa cấu hình SMTP,
+liên kết dùng một lần có hiệu lực 15 phút được ghi ở terminal API để thử.
+Production cần SMTP hoạt động và `SITE_URL` hoặc `APP_URL` là địa chỉ HTTPS
+công khai của ứng dụng. Sau khi đổi mật khẩu, mọi phiên đăng nhập hiện tại bị
+thu hồi.
+
 Các lệnh cơ sở dữ liệu:
 
 ```sh

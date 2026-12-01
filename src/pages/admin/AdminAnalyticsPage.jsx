@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchApi } from "./api.js";
+import { fetchApi } from "../../api.js";
 
 function formatDate(value) {
   return new Date(`${value}T00:00:00`).toLocaleDateString("vi-VN", {

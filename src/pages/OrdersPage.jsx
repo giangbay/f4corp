@@ -1,6 +1,6 @@
 import { Link, Navigate } from "react-router-dom";
-import { useAuth } from "./AuthContext.jsx";
-import OrderManagementSection from "./OrderManagementSection.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import OrderManagementSection from "./admin/OrderManagementSection.jsx";
 
 export default function OrdersPage() {
   const { user, loading } = useAuth();

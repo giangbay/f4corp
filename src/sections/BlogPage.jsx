@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useAuth } from "../AuthContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 import { fetchApi, useApiResource } from "../api.js";
 import RichTextEditor, {
   RichTextContent,

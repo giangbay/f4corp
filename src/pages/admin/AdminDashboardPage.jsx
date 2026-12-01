@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchApi } from "./api.js";
+import { fetchApi } from "../../api.js";
 
 const SHORTCUTS = [
   {

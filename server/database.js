@@ -251,6 +251,19 @@ export async function initializeDatabase() {
       INDEX sessions_expiry_idx (expires_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+    CREATE TABLE IF NOT EXISTS password_resets (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      user_id BIGINT UNSIGNED NOT NULL,
+      token_hash CHAR(64) NOT NULL UNIQUE,
+      expires_at BIGINT UNSIGNED NOT NULL,
+      used BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at BIGINT UNSIGNED NOT NULL,
+      CONSTRAINT password_resets_user_fk FOREIGN KEY (user_id)
+        REFERENCES users(id) ON DELETE CASCADE,
+      INDEX password_resets_user_active_idx (user_id, used, expires_at),
+      INDEX password_resets_expiry_idx (expires_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
     CREATE TABLE IF NOT EXISTS staff_shifts (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
       user_id BIGINT UNSIGNED NOT NULL,
