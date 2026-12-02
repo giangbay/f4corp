@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { EDITORIAL_ARTICLES } from "../editorialArticles.js";
 
 export default function HomePage() {
   return (
@@ -6,28 +7,28 @@ export default function HomePage() {
       <section className="hero container" id="trang-chu" data-section-label="Chào Mộc">
         <div className="hero-copy">
           <span className="eyebrow">
-            Một góc nhỏ giữa phố Hà Nội. Hôm nay bạn thế nào?
+            Mộc Nhiên 448 · Coffee, objects & a slower everyday
           </span>
           <h1>
-            Chạm một 448 chút <em>bình yên.</em>
+            Cà phê, vật phẩm <em>và những khoảng dừng.</em>
           </h1>
           <p>
-            Có những ngày, điều bạn cần chỉ là một tách cà phê thơm và một nơi
-            thật dễ chịu. Mộc Nhiên luôn dành sẵn cho bạn một góc như thế.
+            Một quán cà phê nhỏ ở Tây Sơn, cùng những chiếc cốc, hạt rang và
+            dụng cụ pha được chọn để mang cảm giác dễ chịu về nhà.
           </p>
           <div className="hero-actions">
             <Link className="button" to="/menu">
-              Khám phá thực đơn <span aria-hidden="true">→</span>
+              Gọi một món quen <span aria-hidden="true">→</span>
             </Link>
-            <Link className="button button-outline" to="/story">
-              Chuyện của Mộc
+            <Link className="button button-outline" to="/shop">
+              Ghé cửa hàng
             </Link>
           </div>
           <div className="hero-note">
             <span className="note-stars" aria-label="5 trên 5 sao">
               ★★★★★
             </span>
-            <span>Cà phê tử tế, mỗi ngày từ 7:00 sáng</span>
+            <span>448 Tây Sơn · Mỗi ngày 07:00–22:00</span>
           </div>
         </div>
         <div className="hero-visual">
@@ -45,13 +46,21 @@ export default function HomePage() {
             height="800"
             fetchPriority="high"
           />
+          <a
+            className="home-image-credit"
+            href="https://unsplash.com/license"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Ảnh minh họa: Unsplash
+          </a>
           <aside className="winter-feature-card">
             <span className="winter-feature-icon" aria-hidden="true">☕</span>
             <div className="winter-feature-copy">
-              <span>GỢI Ý MÙA ĐÔNG</span>
-              <strong>Latte dịu êm</strong>
-              <p>Espresso cân bằng cùng sữa đánh mịn cho ngày lạnh.</p>
-              <Link to="/menu">Khám phá thực đơn <span aria-hidden="true">→</span></Link>
+              <span>CỬA HÀNG NHÀ MỘC</span>
+              <strong>Món nhỏ, dùng mỗi ngày</strong>
+              <p>Cà phê hạt, cốc gốm và dụng cụ pha cho góc quen của bạn.</p>
+              <Link to="/shop">Xem bộ sưu tập <span aria-hidden="true">→</span></Link>
             </div>
           </aside>
         </div>
@@ -75,19 +84,80 @@ export default function HomePage() {
               <span>Khám phá thức uống được pha mới mỗi ngày.</span>
               <span className="home-discover-link">Xem thực đơn <b aria-hidden="true">↗</b></span>
             </Link>
+            <Link className="home-discover-card is-shop" to="/shop">
+              <span className="home-discover-number">02 / MANG MỘC VỀ NHÀ</span>
+              <span className="home-discover-icon" aria-hidden="true">◌</span>
+              <strong>Đồ dùng cho góc cà phê</strong>
+              <span>Hạt rang, cốc gốm và dụng cụ pha được chọn kỹ.</span>
+              <span className="home-discover-link">Ghé cửa hàng <b aria-hidden="true">↗</b></span>
+            </Link>
             <Link className="home-discover-card is-space" to="/space">
-              <span className="home-discover-number">02 / DỪNG CHÂN</span>
+              <span className="home-discover-number">03 / DỪNG CHÂN</span>
               <span className="home-discover-icon" aria-hidden="true">⌂</span>
               <strong>Tìm một góc thật yên</strong>
               <span>Góc cửa sổ, bàn đọc sách hay buổi hẹn thân quen.</span>
               <span className="home-discover-link">Xem không gian <b aria-hidden="true">↗</b></span>
             </Link>
             <Link className="home-discover-card is-visit" to="/visit">
-              <span className="home-discover-number">03 / GHÉ MỘC</span>
+              <span className="home-discover-number">04 / GHÉ MỘC</span>
               <span className="home-discover-icon" aria-hidden="true">⌖</span>
               <strong>Hẹn bạn ở Tây Sơn</strong>
               <span>Mộc luôn mở cửa đón bạn từ 7 giờ mỗi ngày.</span>
               <span className="home-discover-link">Tìm đường đến quán <b aria-hidden="true">↗</b></span>
+            </Link>
+          </div>
+        </div>
+      </section>
+      <section
+        className="home-journal-section"
+        id="nhat-ky-moc"
+        data-section-label="Tạp chí Mộc"
+        aria-labelledby="home-journal-heading"
+      >
+        <div className="container">
+          <header className="home-journal-heading">
+            <div>
+              <span className="eyebrow">Nhật ký từ Mộc</span>
+              <h2 id="home-journal-heading">Một chút cảm hứng cho ngày thường.</h2>
+            </div>
+            <Link className="text-link" to="/blog">Đọc tất cả bài viết →</Link>
+          </header>
+          <div className="home-journal-grid">
+            {EDITORIAL_ARTICLES.slice(0, 2).map((article) => (
+              <Link
+                className="home-journal-card"
+                key={article.slug}
+                to={`/blog/${article.slug}`}
+              >
+                <img src={article.image} alt={article.imageAlt} loading="lazy" />
+                <div>
+                  <span>{article.imageCredit}</span>
+                  <h3>{article.title}</h3>
+                  <p>{article.excerpt}</p>
+                  <strong>Đọc câu chuyện <span aria-hidden="true">↗</span></strong>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section
+        className="home-pickup-section"
+        id="hen-ban-o-moc"
+        data-section-label="Hẹn bạn ở Mộc"
+        aria-labelledby="home-pickup-heading"
+      >
+        <div className="home-pickup-content container">
+          <span className="eyebrow">Đặt trước · Nhận tại quán</span>
+          <h2 id="home-pickup-heading">Món ngon sẵn sàng. Một góc quen chờ bạn.</h2>
+          <p>
+            Chọn đồ uống hoặc vật phẩm trên website, gửi đơn cho Mộc và ghé
+            448 Tây Sơn để nhận. Nhân viên sẽ xác nhận đơn trước khi chuẩn bị.
+          </p>
+          <div className="hero-actions">
+            <Link className="button" to="/visit">Tìm đường đến Mộc</Link>
+            <Link className="button button-outline" to="/chinh-sach">
+              Cách đặt & nhận hàng
             </Link>
           </div>
         </div>

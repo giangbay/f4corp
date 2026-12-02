@@ -1,6 +1,16 @@
 import mysql from "mysql2/promise";
 
 const requiredEnvironment = ["MYSQL_HOST", "MYSQL_DATABASE", "MYSQL_USER", "MYSQL_PASSWORD"];
+function createShopProductIntroduction(name, material, use) {
+  return `${name} được chọn như một vật dụng thân quen cho những khoảng nghỉ thường ngày. ${material} mang lại cảm giác dễ chịu khi cầm nắm và phù hợp với không gian cà phê giản dị của Mộc. Mỗi sản phẩm được giới thiệu rõ về công năng để bạn cân nhắc trước khi đặt, thay vì chỉ chọn theo hình thức bên ngoài.
+
+Vật phẩm này phù hợp với ${use}. Bạn có thể kết hợp cùng cà phê hạt hoặc dụng cụ pha trong bộ sưu tập, nhưng vẫn dễ sử dụng riêng trong thói quen sẵn có tại nhà. Kích thước và màu sắc thực tế có thể có khác biệt nhỏ giữa từng lô sản xuất; nhân viên sẽ hỗ trợ bạn kiểm tra sản phẩm trước khi nhận tại quán.
+
+Để giữ sản phẩm bền đẹp, hãy làm sạch sau khi sử dụng và bảo quản ở nơi khô thoáng. Với các bề mặt tiếp xúc trực tiếp với đồ uống, nên dùng nước rửa dịu nhẹ và tránh va đập mạnh. Nếu sản phẩm có yêu cầu chăm sóc riêng, vui lòng xem hướng dẫn đi kèm hoặc hỏi nhân viên Mộc trước khi dùng.
+
+Mộc Nhiên ưu tiên những món đồ có thể sử dụng lâu dài và phù hợp với nhịp sống chậm. Đơn hàng được chuẩn bị sau khi nhân viên xác nhận, sau đó bạn nhận trực tiếp tại quán ở 448 Tây Sơn, Đống Đa, Hà Nội. Website hiện chưa hỗ trợ giao tận nơi hoặc thanh toán trực tuyến; bạn thanh toán khi nhận hàng và có thể kiểm tra sản phẩm cùng nhân viên.`;
+}
+
 const sampleMenuItems = [
   {
     name: "Cà phê sữa đá",
@@ -161,6 +171,93 @@ Khi máy xay hoạt động, các nguyên liệu được hòa quyện đến kh
 Ngụm đầu tiên mềm mịn, tiếp đó là hương xoài chín lan tỏa và vị sữa chua thoảng nhẹ ở cuối. Độ sánh vừa đủ để thưởng thức từ từ bằng ống hút lớn, nhưng không nặng như món tráng miệng. Bạn có thể chọn dùng ít đá hơn nếu muốn vị trái cây đậm, hoặc thêm đá nếu thích cảm giác mát sâu. Một chút miếng xoài tươi có thể được đặt trên mặt ly để tăng độ giòn và tạo điểm nhấn. Sinh tố xoài nhiệt đới thích hợp cho buổi trưa, sau giờ vận động hoặc khi bạn muốn một món uống no nhẹ.
 
 Ở Mộc Nhiên, chúng tôi chú trọng độ tươi và vệ sinh trong từng bước. Trái cây được bảo quản lạnh đúng cách, thớt và dao được làm sạch trước khi sơ chế, còn cối xay được rửa ngay sau mỗi lần dùng để không lẫn mùi giữa các loại đồ uống. Mỗi phần sinh tố được cân chỉnh để vừa đủ thơm, ngọt và mát mà không che mất vị xoài. Sự kết hợp giản dị giữa trái cây chín, sữa chua và đá đem lại cảm giác gần gũi, dễ chịu. Hãy chọn sinh tố xoài nhiệt đới khi bạn muốn thưởng thức vị ngọt tự nhiên của mùa hè trong một ly mịn màng, tươi mới và được chuẩn bị riêng cho mình.`,
+  },
+  {
+    name: "Cà phê hạt rang vừa 250g",
+    category: "coffee-goods",
+    description: "Hạt rang vừa, hương cacao dịu, phù hợp pha phin tại nhà.",
+    price: 165000,
+    bestSeller: true,
+    image:
+      "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=85",
+    imageAlt: "Hạt cà phê rang và tách cà phê trên bàn gỗ",
+    galleryImages: [
+      {
+        url: "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=85",
+        alt: "Hạt cà phê rang và tách cà phê trên bàn gỗ",
+      },
+      {
+        url: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=85",
+        alt: "Tách cà phê và dụng cụ pha trên bàn",
+      },
+      {
+        url: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=85",
+        alt: "Cà phê được chuẩn bị trong không gian ấm áp",
+      },
+    ],
+    introduction: createShopProductIntroduction(
+      "Cà phê hạt rang vừa 250g",
+      "Hạt được rang vừa để giữ hương thơm rõ, vị đậm cân bằng và hậu vị dịu.",
+      "pha phin hoặc máy tại nhà",
+    ),
+  },
+  {
+    name: "Cốc gốm Mộc Nhiên",
+    category: "drinkware",
+    description: "Cốc gốm dáng tròn, vừa tay cho cà phê nóng và trà mỗi ngày.",
+    price: 189000,
+    bestSeller: true,
+    image:
+      "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=1200&q=85",
+    imageAlt: "Những chiếc cốc gốm trên bàn",
+    galleryImages: [
+      {
+        url: "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=1200&q=85",
+        alt: "Những chiếc cốc gốm trên bàn",
+      },
+      {
+        url: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=85",
+        alt: "Cốc cà phê đặt cạnh dụng cụ pha",
+      },
+      {
+        url: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=1200&q=85",
+        alt: "Cốc thủy tinh đựng cà phê sữa đá",
+      },
+    ],
+    introduction: createShopProductIntroduction(
+      "Cốc gốm Mộc Nhiên",
+      "Thân cốc gốm có độ dày vừa phải, tạo cảm giác chắc tay và giữ nhiệt dễ chịu.",
+      "thưởng thức cà phê, trà nóng hoặc làm chiếc cốc quen trên bàn làm việc",
+    ),
+  },
+  {
+    name: "Phin pha cà phê inox",
+    category: "coffee-tools",
+    description: "Bộ phin inox gọn nhẹ, dễ vệ sinh cho những lần pha chậm.",
+    price: 149000,
+    bestSeller: false,
+    image:
+      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=85",
+    imageAlt: "Dụng cụ pha cà phê đặt cạnh tách cà phê",
+    galleryImages: [
+      {
+        url: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=85",
+        alt: "Dụng cụ pha cà phê đặt cạnh tách cà phê",
+      },
+      {
+        url: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1200&q=85",
+        alt: "Cà phê đang được chuẩn bị bằng dụng cụ pha",
+      },
+      {
+        url: "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=85",
+        alt: "Hạt cà phê rang và tách cà phê trên bàn gỗ",
+      },
+    ],
+    introduction: createShopProductIntroduction(
+      "Phin pha cà phê inox",
+      "Bộ phin bằng inox có cấu tạo đơn giản, dễ tháo rời để tráng sạch sau mỗi lần dùng.",
+      "pha cà phê tại nhà, mang theo khi cần một dụng cụ nhỏ gọn",
+    ),
   },
 ];
 const missingEnvironment = requiredEnvironment.filter((key) => !process.env[key]);

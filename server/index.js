@@ -13,6 +13,7 @@ import { Server as SocketServer } from "socket.io";
 import { closeDatabase, database, execute, initializeDatabase, many, one } from "./database.js";
 import { MENU_CATEGORIES } from "../src/menuCategories.js";
 import { getMenuItemPath } from "../src/menuSlug.js";
+import { EDITORIAL_ARTICLES } from "../src/editorialArticles.js";
 import {
   bootstrapAdmin,
   clearSessionCookie,
@@ -242,7 +243,7 @@ function validateMenuItem(body) {
     return { error: "Tên món cần có từ 2 đến 120 ký tự." };
   }
   if (!MENU_CATEGORIES.some((item) => item.value === category)) {
-    return { error: "Vui lòng chọn một trong bốn danh mục thực đơn." };
+    return { error: "Vui lòng chọn một danh mục sản phẩm hợp lệ." };
   }
   if (description.length < 2 || description.length > 500) {
     return { error: "Mô tả cần có từ 2 đến 500 ký tự." };
@@ -2242,7 +2243,7 @@ function getPublicSiteUrl(request) {
 
 async function getSitemapPaths() {
   const [items, blogPosts] = await Promise.all([
-    many("SELECT id, name FROM menu_items ORDER BY sort_order, id"),
+    many("SELECT id, name, category FROM menu_items ORDER BY sort_order, id"),
     many("SELECT id FROM blog_posts ORDER BY created_at DESC, id DESC"),
   ]);
   return [
@@ -2250,9 +2251,12 @@ async function getSitemapPaths() {
     "/story",
     "/space",
     "/menu",
+    "/shop",
+    "/chinh-sach",
     "/blog",
     "/visit",
     ...items.map((item) => getMenuItemPath(item)),
+    ...EDITORIAL_ARTICLES.map((article) => `/blog/${article.slug}`),
     ...blogPosts.map((post) => `/blog/${post.id}`),
   ];
 }

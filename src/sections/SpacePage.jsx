@@ -32,6 +32,39 @@ export default function SpacePage() {
           </div>
         </div>
       </section>
+      <section
+        className="space-moments-section"
+        id="nhung-goc-nho"
+        data-section-label="Những góc nhỏ"
+        aria-labelledby="space-moments-heading"
+      >
+        <div className="container">
+          <header className="space-moments-heading">
+            <span className="eyebrow">Một nơi cho nhiều nhịp riêng</span>
+            <h2 id="space-moments-heading">Chọn góc hợp với khoảnh khắc của bạn.</h2>
+          </header>
+          <div className="space-moments-grid">
+            <article>
+              <img
+                src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1000&q=85"
+                alt="Bàn cạnh cửa sổ trong quán cà phê"
+                loading="lazy"
+              />
+              <h3>Góc cửa sổ</h3>
+              <p>Đón ánh sáng dịu, đọc vài trang sách hoặc bắt đầu ngày mới.</p>
+            </article>
+            <article>
+              <img
+                src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=85"
+                alt="Bàn cà phê ấm cúng dành cho buổi trò chuyện"
+                loading="lazy"
+              />
+              <h3>Bàn chuyện trò</h3>
+              <p>Gặp một người bạn, gọi món quen và để câu chuyện thong thả.</p>
+            </article>
+          </div>
+        </div>
+      </section>
       <CommentsSection />
     </>
   );

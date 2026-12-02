@@ -1,7 +1,7 @@
 # Mộc Nhiên Coffee
 
-Ứng dụng React + Vite cho giao diện quán cà phê, với API Express và dịch vụ
-MySQL chạy riêng bằng Docker Compose.
+Ứng dụng React + Vite cho quán cà phê kết hợp cửa hàng vật phẩm, với API
+Express và dịch vụ MySQL chạy riêng bằng Docker Compose.
 
 ## Chạy trên máy
 
@@ -77,23 +77,27 @@ npm start
   chuẩn tối đa 5 giờ tính 20.000đ/giờ; phần thời gian vượt 5 giờ tính
   30.000đ/giờ. Ca chỉ được tính lương sau khi có đủ check-in/check-out và được
   quản trị viên xác nhận.
-- Trang `/admin/menu` có form đăng món mới, xem trước ảnh,
-  giới thiệu chi tiết từ 1.001 ký tự, thư viện đúng 3 ảnh, danh sách món hiện
-  tại, chỉnh sửa sản phẩm và tùy chọn đánh dấu món bán chạy. Sản phẩm được
-  phân vào một trong bốn danh mục: nước ép, cà phê, sinh tố hoặc trà sữa. Món
-  được đánh dấu bán chạy sẽ được gợi ý trên trang chi tiết các món khác. Nội
-  dung giới thiệu sản phẩm và bài Blog có trình soạn thảo hỗ trợ in đậm,
+- Trang `/admin/menu` có form quản lý sản phẩm, xem trước ảnh,
+  giới thiệu chi tiết từ 1.001 ký tự, thư viện đúng 3 ảnh, danh sách sản phẩm hiện
+  tại, chỉnh sửa sản phẩm và tùy chọn đánh dấu nổi bật. Danh mục gồm bốn nhóm
+  đồ uống và ba nhóm cửa hàng: cà phê hạt, ly & bình, dụng cụ pha. Cửa hàng ở
+  `/shop` có trang chi tiết từng vật phẩm, giỏ hàng và đặt trước để nhận tại
+  quán; hiện chưa hỗ trợ giao hàng tận nơi hoặc thanh toán trực tuyến. Dữ liệu
+  seed có sẵn một số vật phẩm mẫu. Nội dung giới thiệu sản phẩm và bài Blog có
+  trình soạn thảo hỗ trợ in đậm,
   in nghiêng, tiêu đề, danh sách, trích dẫn và đường dẫn.
-- Blog tại `/blog` hiển thị bài viết công khai; chỉ quản trị viên đã đăng nhập
-  mới có thể đăng bài. Trang chi tiết từng bài có đường dẫn `/blog/:blogId`;
-  trang sản phẩm hiển thị món gợi ý và ba bài blog mới nhất ở cột bên phải.
+- Blog tại `/blog` hiển thị các bài biên tập của Mộc cùng bài do quản trị viên
+  đăng; chỉ quản trị viên đã đăng nhập mới có thể đăng bài. Trang chi tiết từng
+  bài có đường dẫn `/blog/:blogId`;
+  trang chi tiết hiển thị sản phẩm cùng danh mục và bài viết mới ở cột bên phải.
 - Trang chi tiết món hiển thị phần giới thiệu, điểm trung bình và nhận xét của
   khách hàng. Tài khoản khách hàng đã đăng nhập có thể gửi hoặc cập nhật một
   đánh giá cho mỗi món; tài khoản chưa đăng nhập chỉ xem được đánh giá.
-- Khách có thể thêm món vào đơn, chọn dùng tại quán hoặc mang đi và gửi đơn mà
-  không cần đăng nhập; nếu đang đăng nhập, đơn được gắn với tài khoản. Khu vực
-  đơn hàng mở từ nút nổi cạnh thanh cuộn. Sau khi gửi đơn, khách thấy thẻ QR
-  chuyển khoản nền xanh đang chờ ảnh QR của quán và trạng thái chờ thanh toán.
+- Khách có thể thêm đồ uống hoặc vật phẩm vào giỏ, chọn cách nhận phù hợp và
+  gửi đơn mà không cần đăng nhập; nếu đang đăng nhập, đơn được gắn với tài
+  khoản. Đơn vật phẩm chỉ nhận tại quán. Khu vực đơn hàng mở từ nút nổi cạnh
+  thanh cuộn; sau khi gửi, nhân viên liên hệ xác nhận và khách thanh toán khi
+  nhận hàng.
 - Nhân viên xử lý đơn tại `/orders` và quản trị viên tại `/admin/orders`,
   chuyển trạng thái từ chờ thanh toán sang đã xác nhận, đang chuẩn bị rồi hoàn
   tất. Trang `/admin/revenue` hiển thị tổng doanh thu chỉ tính các đơn đã hoàn
@@ -126,8 +130,11 @@ API tự tạo các bảng MySQL cho thực đơn, tài khoản mẫu, đơn hà
   `category`, `description`, `introduction` dài ít nhất 1.001 ký tự, `price`,
   `galleryImages` gồm đúng 3 URL/alt ảnh khác nhau và `bestSeller`)
 - `PUT /api/admin/menu/:menuId` (yêu cầu phiên admin; cập nhật thông tin món)
-- Mỗi món có trang riêng tại `/menu/<ten-mon>-<id>`; `/sitemap.xml` liệt kê
-  các trang món để công cụ tìm kiếm thu thập.
+- Đồ uống có trang riêng tại `/menu/<ten-mon>-<id>`; vật phẩm cửa hàng có
+  trang riêng tại `/shop/<ten-san-pham>-<id>`. `/sitemap.xml` liệt kê trang
+  cửa hàng, sản phẩm và bài viết biên tập.
+- Trang chính sách đặt và nhận hàng ở `/chinh-sach`. Hình minh họa biên tập
+  được tải từ Unsplash; trang có ghi nguồn và liên kết giấy phép sử dụng.
 - `GET /api/locations`
 - `GET /api/comments`
 - `GET /api/blog`, `GET /api/blog/:blogId`, `POST /api/blog` (POST yêu cầu

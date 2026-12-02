@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { EDITORIAL_ARTICLES } from "../editorialArticles.js";
 import { getMenuItemPath } from "../menuSlug.js";
 
 function formatPublishDate(value) {
@@ -15,14 +16,23 @@ export default function MenuItemSidebar({
   blogLoading,
   blogError,
 }) {
+  const latestPosts = [
+    ...EDITORIAL_ARTICLES,
+    ...blogPosts.filter(
+      (post) => !EDITORIAL_ARTICLES.some((article) => article.title === post.title),
+    ),
+  ]
+    .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
+    .slice(0, 3);
+
   return (
-    <aside className="menu-item-visitor-sidebar" aria-label="Món gợi ý và blog mới">
+    <aside className="menu-item-visitor-sidebar" aria-label="Sản phẩm gợi ý và bài viết mới">
       <section
         className="menu-item-sidebar-section"
         aria-labelledby="menu-suggestions-heading"
       >
         <span className="eyebrow">Có thể bạn sẽ thích</span>
-        <h2 id="menu-suggestions-heading">Món gợi ý</h2>
+        <h2 id="menu-suggestions-heading">Gợi ý tại Mộc</h2>
         {products.length ? (
           <div className="menu-item-suggestion-list">
             {products.map((product) => (
@@ -40,7 +50,7 @@ export default function MenuItemSidebar({
             ))}
           </div>
         ) : (
-          <p className="menu-item-sidebar-empty">Chưa có món gợi ý.</p>
+          <p className="menu-item-sidebar-empty">Chưa có sản phẩm cùng danh mục.</p>
         )}
       </section>
 
@@ -50,15 +60,16 @@ export default function MenuItemSidebar({
       >
         <span className="eyebrow">Từ nhật ký của Mộc</span>
         <h2 id="menu-latest-blog-heading">Bài viết blog mới</h2>
-        {blogLoading ? (
-          <p className="menu-item-sidebar-empty">Đang tải bài viết…</p>
-        ) : blogError ? (
-          <p className="menu-item-sidebar-empty">Chưa thể tải bài viết.</p>
-        ) : blogPosts.length ? (
+        {blogError && (
+          <p className="menu-item-sidebar-empty" role="status">
+            Bài viết mới chưa tải được; các cẩm nang của Mộc vẫn có thể đọc bên dưới.
+          </p>
+        )}
+        {latestPosts.length ? (
           <div className="menu-item-latest-blog">
-            {blogPosts.slice(0, 3).map((post) => (
-              <article className="menu-item-latest-blog-post" key={post.id}>
-                <Link to={`/blog/${post.id}`}>{post.title}</Link>
+            {latestPosts.map((post) => (
+              <article className="menu-item-latest-blog-post" key={post.slug || post.id}>
+                <Link to={`/blog/${post.slug || post.id}`}>{post.title}</Link>
                 <time dateTime={post.createdAt}>
                   {formatPublishDate(post.createdAt)}
                 </time>
@@ -67,7 +78,9 @@ export default function MenuItemSidebar({
             ))}
           </div>
         ) : (
-          <p className="menu-item-sidebar-empty">Chưa có bài viết blog nào.</p>
+          <p className="menu-item-sidebar-empty">
+            {blogLoading ? "Đang tải bài viết…" : "Chưa có bài viết nào."}
+          </p>
         )}
         <Link className="menu-item-blog-all" to="/blog">
           Xem tất cả bài viết →

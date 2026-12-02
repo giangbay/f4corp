@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useApiResource } from "../api.js";
 import ResourceStatus from "../components/ResourceStatus.jsx";
-import { getMenuCategoryLabel, MENU_CATEGORIES } from "../menuCategories.js";
+import { BEVERAGE_CATEGORIES, getMenuCategoryLabel, isShopCategory } from "../menuCategories.js";
 import { getMenuItemPath } from "../menuSlug.js";
 import { useOrder } from "../context/OrderContext.jsx";
 
@@ -44,24 +44,46 @@ export default function MenuPage() {
   const { data: items, loading, error } = useApiResource("/menu");
   const { addToOrder } = useOrder();
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const beverageItems = items.filter((item) => !isShopCategory(item.category));
   const visibleItems =
     selectedCategory === "all"
-      ? items
-      : items.filter((item) => item.category === selectedCategory);
+      ? beverageItems
+      : beverageItems.filter((item) => item.category === selectedCategory);
 
   return (
     <>
-      <section className="menu-section" id="thuc-don" data-section-label="Thực đơn">
+      <section
+        className="menu-hero"
+        id="thuc-don"
+        data-section-label="Thực đơn nhà Mộc"
+        aria-labelledby="menu-page-heading"
+      >
+        <div className="menu-hero-copy container">
+          <span className="eyebrow">Quầy bar Mộc Nhiên · 448 Tây Sơn</span>
+          <h1 id="menu-page-heading">Món quen, vị thương.</h1>
+          <p>
+            Từ cà phê đậm đà đến chút ngọt dịu cho buổi chiều — mỗi món được
+            pha mới khi bạn gọi, với vị ngon đủ thân quen để muốn quay lại.
+          </p>
+          <div className="menu-hero-actions">
+            <Link className="button" to="/menu#menu-catalog">Xem thực đơn ↓</Link>
+            <Link className="text-link" to="/shop">Ghé cửa hàng vật phẩm →</Link>
+          </div>
+        </div>
+      </section>
+      <section
+        className="menu-section"
+        id="menu-catalog"
+        data-section-label="Chọn món"
+        aria-labelledby="menu-catalog-heading"
+      >
         <div className="container">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">Từ quầy bar nhà Mộc 448</span>
-              <h1>Món quen, vị thương.</h1>
+              <span className="eyebrow">Pha mới mỗi ngày</span>
+              <h2 id="menu-catalog-heading">Chọn món bạn thích.</h2>
             </div>
-            <p>
-              Từ cà phê đậm đà đến chút ngọt dịu cho buổi chiều — món nào cũng
-              được làm mới mỗi ngày.
-            </p>
+            <p>Đặt trước để nhận tại quán hoặc chọn dùng tại bàn.</p>
           </div>
           <ResourceStatus loading={loading} error={error} />
           {!loading && !error && (
@@ -72,10 +94,10 @@ export default function MenuPage() {
                   aria-pressed={selectedCategory === "all"}
                   onClick={() => setSelectedCategory("all")}
                 >
-                  Tất cả <span>{items.length}</span>
+                  Tất cả <span>{beverageItems.length}</span>
                 </button>
-                {MENU_CATEGORIES.map((category) => {
-                  const count = items.filter(
+                {BEVERAGE_CATEGORIES.map((category) => {
+                  const count = beverageItems.filter(
                     (item) => item.category === category.value,
                   ).length;
                   return (
@@ -106,6 +128,23 @@ export default function MenuPage() {
               )}
             </>
           )}
+        </div>
+      </section>
+      <section
+        className="menu-origin-section"
+        id="menu-nha-moc"
+        data-section-label="Tinh thần quầy bar"
+        aria-labelledby="menu-origin-heading"
+      >
+        <div className="menu-origin-content container">
+          <span className="eyebrow">Một ly, làm riêng cho bạn</span>
+          <h2 id="menu-origin-heading">Nguyên liệu rõ ràng. Pha chế chậm rãi.</h2>
+          <p>
+            Mộc chọn hạt rang có hương vị cân bằng, dùng trái cây tươi theo
+            mùa và chuẩn bị từng phần khi khách gọi. Bạn có thể hỏi barista
+            về độ ngọt, sữa hoặc cách pha để tìm ra món hợp với mình.
+          </p>
+          <Link className="text-link" to="/story">Tìm hiểu câu chuyện của Mộc →</Link>
         </div>
       </section>
     </>

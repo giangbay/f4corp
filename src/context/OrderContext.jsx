@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { fetchApi } from "../api.js";
+import { isShopCategory } from "../menuCategories.js";
 import { useAuth } from "./AuthContext.jsx";
 
 const OrderContext = createContext(null);
@@ -18,6 +19,7 @@ export function OrderProvider({ children }) {
   const [fulfillment, setFulfillment] = useState("takeaway");
   const [tableNumber, setTableNumber] = useState("");
   const [orderResult, setOrderResult] = useState(null);
+  const [orderIncludesProducts, setOrderIncludesProducts] = useState(false);
   const [isOrderPanelOpen, setIsOrderPanelOpen] = useState(false);
   const [orderError, setOrderError] = useState("");
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
@@ -27,6 +29,10 @@ export function OrderProvider({ children }) {
     (total, item) => total + Number(item.price) * item.quantity,
     0,
   );
+  const hasShopProducts = cartItems.some((item) => isShopCategory(item.category));
+  const isOnlyShopOrder =
+    cartItems.length > 0 && cartItems.every((item) => isShopCategory(item.category));
+  const effectiveFulfillment = isOnlyShopOrder ? "takeaway" : fulfillment;
 
   useEffect(() => {
     if (user?.name) setCustomerName((current) => current || user.name);
@@ -34,6 +40,7 @@ export function OrderProvider({ children }) {
 
   const addToOrder = useCallback((item, openPanel = false) => {
     setOrderResult(null);
+    setOrderIncludesProducts(false);
     setOrderError("");
     setIsOrderPanelOpen(openPanel);
     setCartItems((current) => {
@@ -67,13 +74,14 @@ export function OrderProvider({ children }) {
     setIsSubmittingOrder(true);
     setOrderError("");
     try {
+      const includesProducts = cartItems.some((item) => isShopCategory(item.category));
       const result = await fetchApi("/orders", {
         method: "POST",
         body: JSON.stringify({
           customerName,
           customerPhone,
-          fulfillment,
-          tableNumber: fulfillment === "dine_in" ? tableNumber : "",
+          fulfillment: effectiveFulfillment,
+          tableNumber: effectiveFulfillment === "dine_in" ? tableNumber : "",
           items: cartItems.map((item) => ({
             menuItemId: item.id,
             quantity: item.quantity,
@@ -81,6 +89,7 @@ export function OrderProvider({ children }) {
         }),
       });
       setOrderResult(result);
+      setOrderIncludesProducts(includesProducts);
       setCartItems([]);
       setIsOrderPanelOpen(true);
     } catch (requestError) {
@@ -108,7 +117,7 @@ export function OrderProvider({ children }) {
                   <span className="eyebrow">
                     {orderResult ? "Đơn hàng đã gửi" : "Đơn của bạn"}
                   </span>
-                  <h2>{orderResult ? `Đơn #${orderResult.id}` : "Thực đơn đã chọn"}</h2>
+                  <h2>{orderResult ? `Đơn #${orderResult.id}` : "Giỏ hàng của bạn"}</h2>
                 </div>
                 <button
                   className="customer-order-close"
@@ -121,19 +130,17 @@ export function OrderProvider({ children }) {
               </div>
               {orderResult ? (
                 <div className="customer-order-thank-you" role="status">
-                  <span className="staff-order-status is-awaiting_payment">
-                    Chờ thanh toán
-                  </span>
-                  <h3>Cảm ơn bạn đã đặt món!</h3>
+                  <span className="order-confirmation-mark" aria-hidden="true">✓</span>
+                  <h3>
+                    {orderIncludesProducts
+                      ? "Cảm ơn bạn đã đặt hàng!"
+                      : "Cảm ơn bạn đã đặt món!"}
+                  </h3>
                   <p>Tổng đơn · {Number(orderResult.total).toLocaleString("vi-VN")}đ</p>
-                  <div
-                    className="order-qr-placeholder"
-                    role="img"
-                    aria-label="Khu vực hiển thị mã QR chuyển khoản của quán"
-                  >
-                    Mã QR thanh toán
-                  </div>
-                  <p>Hẹn gặp lại bạn tại Mộc Nhiên Coffee.</p>
+                  <p>
+                    Nhân viên Mộc sẽ liên hệ xác nhận đơn và thời gian nhận tại
+                    quán. Thanh toán trực tiếp khi nhận hàng.
+                  </p>
                   <button
                     className="button button-outline"
                     type="button"
@@ -142,7 +149,7 @@ export function OrderProvider({ children }) {
                       setIsOrderPanelOpen(false);
                     }}
                   >
-                    Tiếp tục xem thực đơn
+                    {orderIncludesProducts ? "Tiếp tục mua sắm" : "Tiếp tục xem thực đơn"}
                   </button>
                 </div>
               ) : (
@@ -201,16 +208,22 @@ export function OrderProvider({ children }) {
                       autoComplete="tel"
                       required
                     />
-                    <label htmlFor="order-fulfillment">Nhận món</label>
+                    <label htmlFor="order-fulfillment">
+                      {hasShopProducts ? "Hình thức nhận" : "Nhận món"}
+                    </label>
                     <select
                       id="order-fulfillment"
-                      value={fulfillment}
+                      value={effectiveFulfillment}
                       onChange={(event) => setFulfillment(event.target.value)}
                     >
-                      <option value="takeaway">Mang đi</option>
-                      <option value="dine_in">Dùng tại quán</option>
+                      <option value="takeaway">
+                        {hasShopProducts ? "Nhận tại quán · 448 Tây Sơn" : "Mang đi"}
+                      </option>
+                      {!isOnlyShopOrder && (
+                        <option value="dine_in">Dùng tại quán</option>
+                      )}
                     </select>
-                    {fulfillment === "dine_in" && (
+                    {effectiveFulfillment === "dine_in" && (
                       <>
                         <label htmlFor="order-table-number">Số bàn</label>
                         <input
@@ -235,7 +248,8 @@ export function OrderProvider({ children }) {
                       {isSubmittingOrder ? "Đang gửi đơn…" : "Gửi đơn cho quán"}
                     </button>
                     <p className="customer-order-note">
-                      Bạn có thể đặt món không cần đăng nhập. Đơn sẽ được nhân viên tiếp nhận.
+                      Đơn không cần đăng nhập. Nhân viên sẽ xác nhận trước khi
+                      chuẩn bị; cửa hàng hiện nhận tại quán, chưa giao tận nơi.
                     </p>
                   </form>
                 </>
@@ -249,8 +263,8 @@ export function OrderProvider({ children }) {
             onClick={() => setIsOrderPanelOpen((open) => !open)}
           >
             {orderResult
-              ? `Đơn #${orderResult.id} · Chờ thanh toán`
-              : `Đơn hàng · ${cartCount} món · ${cartTotal.toLocaleString("vi-VN")}đ`}
+              ? `Đơn #${orderResult.id} · Đã gửi`
+              : `Giỏ hàng · ${cartCount} sản phẩm · ${cartTotal.toLocaleString("vi-VN")}đ`}
           </button>
         </>
       )}

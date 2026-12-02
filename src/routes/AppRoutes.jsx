@@ -26,6 +26,8 @@ import HomePage from "../sections/HomePage.jsx";
 import MenuItemPage from "../sections/MenuItemPage.jsx";
 import MenuPage from "../sections/MenuPage.jsx";
 import NotFoundPage from "../sections/NotFoundPage.jsx";
+import ShopPage from "../sections/ShopPage.jsx";
+import ShopPoliciesPage from "../sections/ShopPoliciesPage.jsx";
 import SpacePage from "../sections/SpacePage.jsx";
 import StoryPage from "../sections/StoryPage.jsx";
 import VisitPage from "../sections/VisitPage.jsx";
@@ -46,6 +48,9 @@ export default function AppRoutes() {
       <Route path="/space" element={<SpacePage />} />
       <Route path="/menu/:slug" element={<MenuItemPage />} />
       <Route path="/menu" element={<MenuPage />} />
+      <Route path="/shop/:slug" element={<MenuItemPage />} />
+      <Route path="/shop" element={<ShopPage />} />
+      <Route path="/chinh-sach" element={<ShopPoliciesPage />} />
       <Route path="/blog" element={<BlogPage />} />
       <Route path="/blog/:blogId" element={<BlogPage />} />
       <Route path="/visit" element={<VisitPage />} />

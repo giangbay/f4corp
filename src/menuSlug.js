@@ -1,3 +1,5 @@
+import { isShopCategory } from "./menuCategories.js";
+
 export function slugifyMenuName(name) {
   return name
     .toLowerCase()
@@ -9,5 +11,6 @@ export function slugifyMenuName(name) {
 }
 
 export function getMenuItemPath(item) {
-  return `/menu/${slugifyMenuName(item.name)}-${item.id}`;
+  const catalogPath = isShopCategory(item.category) ? "/shop" : "/menu";
+  return `${catalogPath}/${slugifyMenuName(item.name)}-${item.id}`;
 }

@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 const PUBLIC_LINKS = [
   { to: "/", label: "Trang chủ", icon: "home", end: true, group: "Khám phá" },
   { to: "/menu", label: "Thực đơn", icon: "menu", group: "Khám phá" },
+  { to: "/shop", label: "Cửa hàng", icon: "shop", group: "Khám phá" },
   { to: "/visit", label: "Ghé quán", icon: "visit", group: "Khám phá" },
   { to: "/blog", label: "Bài viết", icon: "blog", group: "Về Mộc" },
   { to: "/story", label: "Câu chuyện", icon: "story", group: "Về Mộc" },
@@ -13,9 +14,9 @@ const PUBLIC_LINKS = [
 ];
 
 const CUSTOMER_LINKS = [
-  ...PUBLIC_LINKS.slice(0, 3),
+  ...PUBLIC_LINKS.slice(0, 4),
   { to: "/chat", label: "Cộng đồng", icon: "community", group: "Cộng đồng" },
-  ...PUBLIC_LINKS.slice(3, 6),
+  ...PUBLIC_LINKS.slice(4, 7),
 ];
 
 const STAFF_LINKS = [
@@ -33,7 +34,7 @@ const ADMIN_LINKS = [
   { to: "/admin/revenue", label: "Doanh thu", icon: "revenue", group: "Vận hành" },
   { to: "/shifts", label: "Lịch ca", icon: "calendar", group: "Vận hành" },
   { to: "/admin/payroll", label: "Bảng công", icon: "payroll", matches: ["/payroll"], group: "Vận hành" },
-  { to: "/admin/menu", label: "Thực đơn", icon: "menu", group: "Quản trị" },
+  { to: "/admin/menu", label: "Sản phẩm", icon: "menu", group: "Quản trị" },
   { to: "/admin/staff", label: "Nhân viên", icon: "staff", group: "Quản trị" },
   { to: "/admin/accounts", label: "Tài khoản", icon: "account", group: "Quản trị" },
   { to: "/admin/analytics", label: "Lượt truy cập", icon: "analytics", group: "Quản trị" },
@@ -45,6 +46,7 @@ const ADMIN_LINKS = [
 const ICON_PATHS = {
   home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
   menu: <><path d="M4 5h16M4 12h16M4 19h16" /><circle cx="7" cy="5" r="1" /><circle cx="7" cy="12" r="1" /><circle cx="7" cy="19" r="1" /></>,
+  shop: <><path d="M4 8h16l-1 12H5L4 8Z" /><path d="M9 8a3 3 0 0 1 6 0" /><path d="M8 12v1m8-1v1" /></>,
   story: <><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z" /><path d="M5 4.5v17M9 7h7M9 11h7" /></>,
   blog: <><path d="M5 3h10l4 4v14H5z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></>,
   space: <><path d="M3 20h18M5 20V9l7-5 7 5v11" /><path d="M9 20v-6h6v6" /></>,

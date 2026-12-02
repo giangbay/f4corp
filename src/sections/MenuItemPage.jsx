@@ -9,6 +9,7 @@ import { RichTextContent } from "../components/RichTextEditor.jsx";
 import ResourceStatus from "../components/ResourceStatus.jsx";
 import SeoMetadata from "../components/SeoMetadata.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
+import { getMenuCategoryLabel, isShopCategory } from "../menuCategories.js";
 import { getMenuItemPath } from "../menuSlug.js";
 
 export default function MenuItemPage() {
@@ -21,7 +22,9 @@ export default function MenuItemPage() {
     loading: blogLoading,
     error: blogError,
   } = useApiResource("/blog");
-  const item = items.find((menuItem) => getMenuItemPath(menuItem).slice(6) === slug);
+  const item = items.find(
+    (menuItem) => getMenuItemPath(menuItem).split("/").at(-1) === slug,
+  );
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const galleryImages = item?.galleryImages?.length
     ? item.galleryImages
@@ -44,22 +47,38 @@ export default function MenuItemPage() {
   }
   if (!item) return <NotFoundPage />;
 
-  const title = `${item.name} – Thực đơn | Mộc Nhiên Coffee`;
+  const isShopItem = isShopCategory(item.category);
+  const catalogPath = isShopItem ? "/shop" : "/menu";
+  const catalogLabel = isShopItem ? "Cửa hàng" : "Thực đơn";
+  const itemType = isShopItem ? "vật phẩm" : "món";
+  const title = `${item.name} – ${catalogLabel} | Mộc Nhiên 448`;
   const introduction = item.introduction || item.description;
   const bestSellerItems = items.filter(
-    (menuItem) => Boolean(menuItem.bestSeller) && menuItem.id !== item.id,
+    (menuItem) =>
+      Boolean(menuItem.bestSeller) &&
+      isShopCategory(menuItem.category) === isShopItem &&
+      menuItem.id !== item.id,
   );
-  const otherItems = items.filter((menuItem) => menuItem.id !== item.id);
+  const sameCategoryItems = items
+    .filter(
+      (menuItem) =>
+        menuItem.category === item.category && menuItem.id !== item.id,
+    )
+    .sort((left, right) => Number(right.bestSeller) - Number(left.bestSeller))
+    .slice(0, 3);
   const suggestedItems = [
-    ...otherItems.filter((menuItem) => Boolean(menuItem.bestSeller)),
-    ...otherItems.filter(
-      (menuItem) => menuItem.category === item.category && !menuItem.bestSeller,
-    ),
-    ...otherItems.filter(
-      (menuItem) => menuItem.category !== item.category && !menuItem.bestSeller,
+    ...sameCategoryItems,
+    ...items.filter(
+      (menuItem) =>
+        isShopCategory(menuItem.category) === isShopItem &&
+        menuItem.category !== item.category &&
+        menuItem.id !== item.id &&
+        !sameCategoryItems.some((suggestion) => suggestion.id === menuItem.id),
     ),
   ].slice(0, 3);
-  const description = `${introduction} Thưởng thức ${item.name} tại Mộc Nhiên Coffee, 448 Tây Sơn, Đống Đa, Hà Nội.`;
+  const description = isShopItem
+    ? `${introduction} Đặt trước ${item.name} và nhận tại Mộc Nhiên, 448 Tây Sơn, Đống Đa, Hà Nội.`
+    : `${introduction} Thưởng thức ${item.name} tại Mộc Nhiên, 448 Tây Sơn, Đống Đa, Hà Nội.`;
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -87,12 +106,16 @@ export default function MenuItemPage() {
         image={galleryImages[0].url}
         structuredData={structuredData}
       />
-      <section className="menu-item-section" id="chi-tiet-mon" data-section-label="Chi tiết món">
+      <section
+        className="menu-item-section"
+        id={isShopItem ? "chi-tiet-vat-pham" : "chi-tiet-mon"}
+        data-section-label={isShopItem ? "Chi tiết vật phẩm" : "Chi tiết món"}
+      >
         <div className="container">
           <nav className="menu-breadcrumb" aria-label="Điều hướng">
             <Link to="/">Trang chủ</Link>
             <span aria-hidden="true">/</span>
-            <Link to="/menu">Thực đơn</Link>
+            <Link to={catalogPath}>{catalogLabel}</Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{item.name}</span>
           </nav>
@@ -108,6 +131,19 @@ export default function MenuItemPage() {
                       alt={galleryImages[selectedImageIndex].alt}
                     />
                   </div>
+                  {isShopItem &&
+                    galleryImages[selectedImageIndex].url.startsWith(
+                      "https://images.unsplash.com/",
+                    ) && (
+                      <a
+                        className="product-image-credit"
+                        href="https://unsplash.com/license"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Hình minh họa: Unsplash
+                      </a>
+                    )}
                   {galleryImages.length > 1 && (
                     <div
                       className="menu-item-gallery-thumbnails"
@@ -131,28 +167,36 @@ export default function MenuItemPage() {
                   )}
                 </div>
                 <div className="menu-item-copy">
-                  <span className="eyebrow">Món ngon tại Mộc Nhiên Coffee</span>
+                  <span className="eyebrow">
+                    {isShopItem
+                      ? getMenuCategoryLabel(item.category)
+                      : "Món ngon tại Mộc Nhiên"}
+                  </span>
                   <h1>{item.name}</h1>
                   {Boolean(item.bestSeller) && (
-                    <span className="best-seller-badge">Món bán chạy</span>
+                    <span className="best-seller-badge">
+                      {isShopItem ? "Được yêu thích" : "Món bán chạy"}
+                    </span>
                   )}
                   <p className="menu-item-description">{item.description}</p>
                   <p className="menu-item-price">
                     {item.price.toLocaleString("vi-VN")}đ
                   </p>
                   <p className="menu-item-location">
-                    Thưởng thức tại Mộc Nhiên Coffee, 448 Tây Sơn, Đống Đa, Hà Nội.
+                    {isShopItem
+                      ? "Đặt trước và nhận trực tiếp tại Mộc Nhiên, 448 Tây Sơn, Đống Đa, Hà Nội."
+                      : "Pha mới tại Mộc Nhiên, 448 Tây Sơn, Đống Đa, Hà Nội."}
                   </p>
                   <div className="menu-item-actions">
                     <button
                       className="button"
                       type="button"
-                      onClick={() => addToOrder(item, true)}
+                      onClick={() => addToOrder(item, isShopItem)}
                     >
-                      Thêm vào đơn
+                      {isShopItem ? "Thêm vào giỏ hàng" : "Thêm vào đơn"}
                     </button>
-                    <Link className="text-link" to="/menu">
-                      ← Quay lại thực đơn
+                    <Link className="text-link" to={catalogPath}>
+                      ← Quay lại {catalogLabel.toLowerCase()}
                     </Link>
                     {user?.role === "admin" && (
                       <Link
@@ -167,12 +211,14 @@ export default function MenuItemPage() {
               </article>
               <section
                 className="menu-item-introduction"
-                id="gioi-thieu-mon"
-                data-section-label="Giới thiệu món"
+                id={isShopItem ? "gioi-thieu-vat-pham" : "gioi-thieu-mon"}
+                data-section-label={`Giới thiệu ${itemType}`}
                 aria-labelledby="menu-introduction-heading"
               >
-                <span className="eyebrow">Câu chuyện hương vị</span>
-                <h2 id="menu-introduction-heading">Giới thiệu về {item.name}</h2>
+                <span className="eyebrow">
+                  {isShopItem ? "Vật phẩm và chất liệu" : "Câu chuyện hương vị"}
+                </span>
+                <h2 id="menu-introduction-heading">Tìm hiểu về {item.name}</h2>
                 <RichTextContent
                   className="menu-item-introduction-content"
                   content={introduction}
@@ -182,20 +228,22 @@ export default function MenuItemPage() {
                 menuId={item.id}
                 menuName={item.name}
               />
-              {user?.role === "admin" && bestSellerItems.length > 0 && (
+              {bestSellerItems.length > 0 && (
                 <section
                   className="best-seller-recommendations"
-                  id="mon-ban-chay"
-                  data-section-label="Món bán chạy"
+                  id={isShopItem ? "vat-pham-yeu-thich" : "mon-ban-chay"}
+                  data-section-label={isShopItem ? "Vật phẩm được yêu thích" : "Món bán chạy"}
                   aria-labelledby="best-seller-heading"
                 >
                   <div className="best-seller-heading">
                     <div>
                       <span className="eyebrow">Được yêu thích tại Mộc</span>
-                      <h2 id="best-seller-heading">Món bán chạy</h2>
+                      <h2 id="best-seller-heading">
+                        {isShopItem ? "Vật phẩm được yêu thích" : "Món bán chạy"}
+                      </h2>
                     </div>
-                    <Link className="text-link" to="/menu">
-                      Xem toàn bộ thực đơn →
+                    <Link className="text-link" to={catalogPath}>
+                      Xem toàn bộ {catalogLabel.toLowerCase()} →
                     </Link>
                   </div>
                   <div className="best-seller-grid">

@@ -77,7 +77,7 @@ export default function MenuReviews({ menuId, menuName }) {
         method: "POST",
         body: JSON.stringify({ rating, content }),
       });
-      setSuccess("Cảm ơn bạn đã chia sẻ cảm nhận về món này.");
+      setSuccess("Cảm ơn bạn đã chia sẻ cảm nhận về sản phẩm này.");
       try {
         const updatedData = await fetchApi(`/menu/${menuId}/reviews`);
         setReviewData(updatedData);
@@ -161,7 +161,7 @@ export default function MenuReviews({ menuId, menuName }) {
           ) : user?.role === "customer" ? (
             <form className="menu-review-form" onSubmit={handleSubmit}>
               <fieldset>
-                <legend>Chấm điểm món ăn</legend>
+                <legend>Chấm điểm sản phẩm</legend>
                 <div className="menu-review-rating-input" role="radiogroup">
                   {[1, 2, 3, 4, 5].map((value) => (
                     <label

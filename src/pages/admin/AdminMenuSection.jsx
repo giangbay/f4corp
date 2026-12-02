@@ -4,7 +4,11 @@ import { fetchApi, useApiResource } from "../../api.js";
 import RichTextEditor, {
   RichTextContent,
 } from "../../components/RichTextEditor.jsx";
-import { getMenuCategoryLabel, MENU_CATEGORIES } from "../../menuCategories.js";
+import {
+  getMenuCategoryLabel,
+  isShopCategory,
+  MENU_CATEGORIES,
+} from "../../menuCategories.js";
 import { getMenuItemPath } from "../../menuSlug.js";
 
 const EMPTY_PRODUCT = {
@@ -26,9 +30,9 @@ function ProductPreview({ product }) {
   return (
     <article className="admin-product-preview">
       {firstImage.url ? (
-        <img src={firstImage.url} alt={firstImage.alt || "Ảnh xem trước món"} />
+        <img src={firstImage.url} alt={firstImage.alt || "Ảnh xem trước sản phẩm"} />
       ) : (
-        <div className="admin-product-placeholder">Ảnh món sẽ hiển thị ở đây</div>
+        <div className="admin-product-placeholder">Ảnh sản phẩm sẽ hiển thị ở đây</div>
       )}
       <div className="admin-product-preview-gallery">
         {product.galleryImages.map((image, index) =>
@@ -43,10 +47,14 @@ function ProductPreview({ product }) {
       </div>
       <div className="admin-product-preview-copy">
         <div className="admin-product-preview-heading">
-          <strong>{product.name || "Tên món mới"}</strong>
-          {product.bestSeller && <span className="best-seller-badge">Bán chạy</span>}
+          <strong>{product.name || "Tên sản phẩm mới"}</strong>
+          {product.bestSeller && (
+            <span className="best-seller-badge">
+              {isShopCategory(product.category) ? "Nổi bật" : "Bán chạy"}
+            </span>
+          )}
         </div>
-        <p>{product.description || "Mô tả món ăn, hương vị và nguyên liệu."}</p>
+        <p>{product.description || "Mô tả đồ uống, chất liệu hoặc công năng sản phẩm."}</p>
         {product.introduction && (
           <RichTextContent
             className="admin-product-introduction-preview"
@@ -76,6 +84,7 @@ export default function AdminMenuSection() {
   const [editingProductId, setEditingProductId] = useState(null);
   const [uploadingImageIndex, setUploadingImageIndex] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const productKind = isShopCategory(product.category) ? "vật phẩm" : "món";
 
   function updateField(event) {
     const { name, value, checked, type } = event.target;
@@ -204,7 +213,9 @@ export default function AdminMenuSection() {
       setSuccess(
         editingProductId
           ? `Đã cập nhật "${savedProduct.name}".`
-          : `Đã đăng "${savedProduct.name}" lên thực đơn.`,
+          : `Đã đăng "${savedProduct.name}" lên ${
+              isShopCategory(savedProduct.category) ? "cửa hàng" : "thực đơn"
+            }.`,
       );
     } catch (requestError) {
       setFormError(requestError.message);
@@ -217,15 +228,15 @@ export default function AdminMenuSection() {
     <section className="admin-menu-section" id="admin-menu">
       <div className="admin-menu-heading">
         <div>
-          <span className="eyebrow">Thực đơn Mộc Nhiên</span>
+          <span className="eyebrow">Danh mục Mộc Nhiên</span>
           <h2>Quản lý sản phẩm</h2>
           <p>
-            Thêm, chỉnh sửa và quản lý các món đang hiển thị trên thực đơn.
+            Thêm, chỉnh sửa và quản lý đồ uống lẫn vật phẩm đang hiển thị trên website.
           </p>
         </div>
         <div className="admin-menu-heading-actions">
           <span className="admin-menu-total">
-            <strong>{products.length}</strong> món
+            <strong>{products.length}</strong> sản phẩm
           </span>
           {!isFormOpen && (
             <button
@@ -262,12 +273,12 @@ export default function AdminMenuSection() {
               <h3>{editingProductId ? "Chỉnh sửa sản phẩm" : "Thông tin sản phẩm"}</h3>
               <p>
                 {editingProductId
-                  ? "Cập nhật thông tin sẽ hiển thị công khai trên menu."
-                  : "Điền nội dung sẽ hiển thị công khai trên menu."}
+                  ? "Cập nhật thông tin sẽ hiển thị ở danh mục tương ứng trên website."
+                  : "Điền nội dung sẽ hiển thị ở danh mục tương ứng trên website."}
               </p>
             </div>
           </div>
-          <label htmlFor="product-name">Tên món</label>
+          <label htmlFor="product-name">Tên sản phẩm</label>
           <input
             id="product-name"
             name="name"
@@ -275,7 +286,7 @@ export default function AdminMenuSection() {
             onChange={updateField}
             minLength={2}
             maxLength={120}
-            placeholder="Ví dụ: Cà phê cốt dừa"
+            placeholder="Ví dụ: Cà phê hạt rang vừa 250g"
             required
           />
 
@@ -294,7 +305,7 @@ export default function AdminMenuSection() {
             ))}
           </select>
 
-          <label htmlFor="product-description">Mô tả món</label>
+          <label htmlFor="product-description">Mô tả sản phẩm</label>
           <textarea
             id="product-description"
             name="description"
@@ -303,7 +314,7 @@ export default function AdminMenuSection() {
             minLength={2}
             maxLength={500}
             rows={3}
-            placeholder="Hương vị, nguyên liệu hoặc điểm đặc biệt của món"
+            placeholder="Hương vị, chất liệu hoặc điểm đặc biệt của sản phẩm"
             required
           />
 
@@ -317,7 +328,7 @@ export default function AdminMenuSection() {
             minLength={1001}
             maxLength={5000}
             rows={9}
-            placeholder="Viết câu chuyện, nguyên liệu, cách pha chế, hương vị và trải nghiệm thưởng thức của món (ít nhất 1.001 ký tự)"
+            placeholder={`Viết câu chuyện, chất liệu, cách sử dụng và trải nghiệm với ${productKind} (ít nhất 1.001 ký tự)`}
             required
           />
 
@@ -382,7 +393,7 @@ export default function AdminMenuSection() {
               onChange={updateField}
             />
             <span>
-              <strong>Đánh dấu món bán chạy</strong>
+              <strong>Đánh dấu sản phẩm nổi bật</strong>
               <small>Món sẽ được gợi ý trên trang chi tiết sản phẩm khác.</small>
             </span>
           </label>
@@ -398,10 +409,10 @@ export default function AdminMenuSection() {
               {isSubmitting
                 ? editingProductId
                   ? "Đang lưu…"
-                  : "Đang đăng món…"
+                  : "Đang lưu sản phẩm…"
                 : editingProductId
                   ? "Lưu thay đổi"
-                  : "Đăng lên thực đơn"}
+                  : "Đăng sản phẩm"}
             </button>
             {editingProductId && (
               <button
@@ -430,18 +441,18 @@ export default function AdminMenuSection() {
           <div className="admin-product-list-heading">
             <div>
               <span className="admin-form-step">02</span>
-              <h3>Món đang hiển thị</h3>
+              <h3>Sản phẩm đang hiển thị</h3>
             </div>
             <span>{products.length} sản phẩm</span>
           </div>
-          {loading && <p className="resource-message">Đang tải thực đơn…</p>}
+          {loading && <p className="resource-message">Đang tải sản phẩm…</p>}
           {error && (
             <p className="form-message form-message-error" role="alert">
               {error}
             </p>
           )}
           {!loading && !error && products.length === 0 && (
-            <p className="resource-message">Chưa có món nào trong thực đơn.</p>
+            <p className="resource-message">Chưa có sản phẩm nào.</p>
           )}
           {!loading &&
             !error &&
@@ -458,7 +469,7 @@ export default function AdminMenuSection() {
                   >
                     <div className="admin-product-category-heading">
                       <h4>{category.label}</h4>
-                      <span>{categoryProducts.length} món</span>
+                      <span>{categoryProducts.length} sản phẩm</span>
                     </div>
                     {categoryProducts.length === 0 ? (
                       <p className="admin-product-category-empty">
@@ -472,7 +483,9 @@ export default function AdminMenuSection() {
                             <div className="admin-product-row-title">
                               <strong>{item.name}</strong>
                               {Boolean(item.bestSeller) && (
-                                <span className="best-seller-badge">Bán chạy</span>
+                                <span className="best-seller-badge">
+                                  {isShopCategory(item.category) ? "Nổi bật" : "Bán chạy"}
+                                </span>
                               )}
                             </div>
                             <span className="price">
