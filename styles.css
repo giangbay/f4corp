@@ -5259,6 +5259,7 @@ img {
 }
 
 .staff-shifts .staff-payroll-page {
+  margin-top: 12px;
   padding: 22px;
   border: 1px solid rgb(73 89 71 / 12%);
   border-radius: 14px;
@@ -6266,8 +6267,7 @@ img {
   scroll-padding-block: 16px;
 }
 
-.app-main.has-multi-section-page > section[data-section-label],
-.app-main.has-multi-section-page section[data-section-label] {
+.app-main.has-multi-section-page > section[data-section-label] {
   min-height: calc(100dvh - var(--app-chrome-height));
 }
 

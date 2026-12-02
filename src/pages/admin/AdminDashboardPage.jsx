@@ -42,8 +42,8 @@ const SHORTCUTS = [
   {
     to: "/shifts",
     number: "07",
-    title: "Lịch ca & chấm công",
-    description: "Duyệt ca, rà soát ngày công và lịch sử đăng ký.",
+    title: "Quản lý lịch ca",
+    description: "Duyệt ca, theo dõi ngày công và lịch sử đăng ký.",
   },
   {
     to: "/admin/staff",
@@ -113,7 +113,7 @@ export default function AdminDashboardPage() {
           <span className="eyebrow">Truy cập nhanh</span>
           <h2>Chức năng quản lý</h2>
         </div>
-        <Link to="/shifts">Mở lịch ca & chấm công <span aria-hidden="true">↗</span></Link>
+        <Link to="/shifts">Mở quản lý lịch ca <span aria-hidden="true">↗</span></Link>
       </div>
       <nav className="admin-shortcuts" aria-label="Chức năng quản lý">
         {SHORTCUTS.map(({ to, number, title, description }) => (

@@ -231,26 +231,35 @@ function StaffScheduleContent({ user }) {
   ).padStart(2, "0")}`;
 
   return (
-    <section className="staff-shifts" id="dang-ky-ca" data-section-label="Đăng ký ca">
+    <section
+      className="staff-shifts"
+      id="dang-ky-ca"
+      data-section-label={user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca"}
+    >
       <div className="shift-container">
         <header className="shift-heading">
           <div className="shift-heading-copy">
             <span className="eyebrow">Lịch làm việc tại Mộc</span>
-            <h1>Đăng ký ca làm</h1>
-            <p>Chọn ca trống trong tuần, mỗi ca tối đa 2 nhân viên.</p>
+            <h1>{user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca làm"}</h1>
+            <p>
+              {user.role === "admin"
+                ? "Duyệt đăng ký ca và theo dõi lịch làm việc trong tuần."
+                : "Chọn ca trống trong tuần, mỗi ca tối đa 2 nhân viên."}
+            </p>
           </div>
           <Link
             className="button button-outline shift-payroll-link"
             to="/shifts#bang-cong"
           >
-            Bảng công & chấm công <span aria-hidden="true">↗</span>
+            {user.role === "admin" ? "Theo dõi bảng công" : "Xem bảng công"}
+            <span aria-hidden="true">↗</span>
           </Link>
         </header>
 
         <section
           className="shift-board"
           id="lich-ca-trong-tuan"
-          data-section-label="Lịch ca trong tuần"
+          data-section-label={user.role === "admin" ? "Duyệt lịch ca" : "Chọn ca đăng ký"}
           aria-labelledby="shift-board-title"
         >
           <div className="shift-board-heading">

@@ -353,7 +353,7 @@ export default function StaffPayrollSection({ isAdmin = false }) {
           <p>
             {isAdmin
               ? "Xác nhận ngày công sau khi nhân viên checkout."
-              : "Đăng ký ca, chờ quản lý xác nhận lịch rồi check-in và checkout."}
+                : "Theo dõi ca đã được xác nhận và chấm công đúng giờ."}
           </p>
         </div>
       </header>
@@ -408,7 +408,11 @@ export default function StaffPayrollSection({ isAdmin = false }) {
         </div>
       )}
 
-      <section className="attendance-list" id="danh-sach-ca-lam" data-section-label="Danh sách ca làm">
+      <section
+        className="attendance-list"
+        id="danh-sach-ca-lam"
+        data-section-label={isAdmin ? "Duyệt ngày công" : "Ca làm của tôi"}
+      >
         <div className="attendance-list-heading">
           <div>
             <h2>{isAdmin ? "Các ca đã đăng ký" : "Ca làm của tôi"}</h2>
