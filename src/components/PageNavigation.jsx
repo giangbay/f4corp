@@ -122,6 +122,21 @@ function isCurrentLink(link, pathname) {
   return pathname === link.to || pathname.startsWith(`${link.to}/`);
 }
 
+function closeOtherPageNavGroups(event) {
+  const currentGroup = event.currentTarget;
+  if (!currentGroup.open) return;
+
+  Array.from(currentGroup.parentElement?.children ?? [])
+    .filter(
+      (group) =>
+        group !== currentGroup &&
+        group.matches("details.page-nav-group[open]"),
+    )
+    .forEach((group) => {
+      group.open = false;
+    });
+}
+
 function PageNavLink({ link, pathname, onNavigate }) {
   return (
     <NavLink
@@ -160,6 +175,7 @@ function PageNavGroups({
       <details
         className={`page-nav-group${isSidebarLayout ? " is-sidebar-group" : ""} ${className}`}
         key={group.title}
+        onToggle={closeOtherPageNavGroups}
       >
         <summary className={`page-nav-group-toggle${isCurrent ? " is-current-context" : ""}`}>
           <span>{group.title}</span>

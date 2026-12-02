@@ -60,6 +60,12 @@ html {
   scrollbar-width: thin;
 }
 
+.app-main :is([class$="-card"], [class*="-card "]),
+.app-main .revenue-report-summary article {
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgb(51 42 34 / 7%);
+}
+
 .app-main.is-home-page {
   scroll-behavior: smooth;
   scroll-snap-type: y proximity;
@@ -7849,10 +7855,13 @@ img {
   }
 
   @media (max-width: 760px) {
-    .home-discover-grid,
     .shop-product-grid,
     .blog-grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-discover-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .home-journal-heading,
@@ -7964,6 +7973,10 @@ img {
   }
 
   @media (max-width: 420px) {
+    .home-discover-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .home-journal-card {
       grid-template-columns: minmax(0, 1fr);
     }
