@@ -2839,10 +2839,36 @@ img {
 }
 
 .shift-swipe-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin: 13px 0 0;
   color: var(--muted);
   font-size: 10px;
   text-align: center;
+}
+
+.shift-swipe-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shift-swipe-progress > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+  transition: width 180ms ease, opacity 180ms ease, background-color 180ms ease;
+}
+
+.shift-swipe-progress > span.is-active {
+  width: 16px;
+  border-radius: 999px;
+  background: var(--green);
+  opacity: 1;
 }
 
 @keyframes shift-day-enter {
@@ -6034,6 +6060,10 @@ img {
     scroll-snap-type: none;
   }
 
+  .staff-shifts .shift-week-grid {
+    scroll-snap-type: none !important;
+  }
+
   .reveal {
     opacity: 1;
     transform: none;
@@ -8022,12 +8052,16 @@ img {
 }
 
 .staff-shifts .shift-container {
+  display: flex;
+  min-height: calc(100dvh - var(--app-chrome-height) - 40px);
+  flex-direction: column;
   width: calc(100% - 32px);
   max-width: 1440px;
 }
 
 .staff-shifts .shift-heading {
   display: flex;
+  flex: 0 0 auto;
   max-width: none;
   align-items: flex-end;
   justify-content: space-between;
@@ -8061,11 +8095,17 @@ img {
 
 .staff-shifts .shift-board,
 .staff-shifts .shift-history {
-  padding: 12px;
+  padding: 18px;
   border: 1px solid rgb(73 89 71 / 12%);
   border-radius: 12px;
   background: rgb(255 253 248 / 88%);
   box-shadow: 0 6px 20px rgb(52 42 34 / 4%);
+}
+
+.staff-shifts .shift-board {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
 .staff-shifts .shift-board-heading {
@@ -8093,7 +8133,7 @@ img {
   gap: 5px 16px;
   margin-top: 7px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .shift-week-summary > span {
@@ -8112,57 +8152,70 @@ img {
 }
 
 .staff-shifts .shift-week-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  margin-top: 9px;
-  overflow: visible;
-  padding: 0;
-  border-top: 1px solid rgb(73 89 71 / 12%);
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-auto-columns: 100%;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px 12px;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 2px;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--winter-ice) transparent;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.staff-shifts .shift-week-grid:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 
 .staff-shifts .shift-week-day {
-  display: grid;
-  grid-template-columns: 102px minmax(0, 1fr);
-  align-items: stretch;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 6px 0;
-  border: 0;
-  border-bottom: 1px solid rgb(73 89 71 / 10%);
-  border-radius: 0;
-  background: transparent;
-}
-
-.staff-shifts .shift-week-day:last-child {
-  border-bottom: 0;
+  padding: 12px;
+  border: 1px solid rgb(73 89 71 / 12%);
+  border-radius: 14px;
+  background: #fbfaf6;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 .staff-shifts .shift-week-day.is-past {
-  opacity: 0.62;
+  opacity: 0.8;
 }
 
 .staff-shifts .shift-week-day.is-today {
-  padding-inline: 5px;
+  border-color: #bac8b5;
   background: #eef2e9;
-  box-shadow: inset 3px 0 #82977b;
+  box-shadow: inset 0 3px #82977b;
 }
 
 .staff-shifts .shift-week-day-heading {
   display: flex;
-  min-height: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0;
-  padding: 4px 5px 4px 1px;
-  border: 0;
+  padding: 0 2px 9px;
+  border-bottom: 1px solid rgb(73 89 71 / 12%);
   text-align: left;
 }
 
 .staff-shifts .shift-week-day-heading span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .staff-shifts .shift-week-day.is-today .shift-week-day-heading span {
@@ -8170,29 +8223,34 @@ img {
 }
 
 .staff-shifts .shift-week-day-heading strong {
-  font-size: 11px;
+  color: var(--green);
+  font-size: 15px;
 }
 
 .staff-shifts .shift-week-day-slots {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, minmax(96px, 1fr));
   align-items: stretch;
-  gap: 5px;
+  gap: 10px;
   min-width: 0;
 }
 
 .staff-shifts .shift-week-day .shift-slot {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 78px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(24px, 1fr) auto;
   grid-template-areas:
-    "time action"
-    "staff action";
+    "time"
+    "staff"
+    "action";
   align-content: start;
   align-items: start;
   gap: 4px 7px;
   min-width: 0;
   margin: 0;
-  padding: 7px;
+  padding: 12px;
   border: 0;
   border-left: 2px solid #82977b;
   border-radius: 8px;
@@ -8217,16 +8275,19 @@ img {
 }
 
 .staff-shifts .shift-week-day .shift-slot.is-registering {
+  grid-template-rows: auto minmax(24px, 1fr) auto auto;
   grid-template-areas:
-    "time action"
-    "staff action"
-    "note note";
+    "time"
+    "staff"
+    "action"
+    "note";
 }
 
 .staff-shifts .shift-week-day .shift-slot-time {
   display: flex;
   grid-area: time;
   min-width: 0;
+  justify-content: space-between;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 5px;
@@ -8234,7 +8295,7 @@ img {
 
 .staff-shifts .shift-week-day .shift-slot-time span,
 .staff-shifts .shift-week-day .shift-slot-time time {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .staff-shifts .shift-week-day .shift-slot-staff {
@@ -8268,27 +8329,26 @@ img {
 }
 
 .staff-shifts .shift-week-day .shift-slot-action {
-  display: grid;
+  display: flex;
   grid-area: action;
-  align-content: start;
-  align-items: stretch;
-  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
   margin: 0;
 }
 
 .staff-shifts .shift-week-day .shift-slot-action > span {
-  font-size: 9px;
-  text-align: center;
+  font-size: 10px;
 }
 
 .staff-shifts .shift-week-day .shift-register-button,
 .staff-shifts .shift-week-day .shift-approve-button {
-  width: 100%;
-  min-height: 29px;
-  padding: 4px 5px;
+  min-width: 90px;
+  min-height: 36px;
+  padding: 6px 7px;
   border-radius: 6px;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.2;
 }
 
@@ -8347,6 +8407,7 @@ img {
   }
 
   .staff-shifts .shift-container {
+    min-height: calc(100dvh - var(--app-chrome-height) - 28px);
     width: calc(100% - 20px);
   }
 
@@ -8371,46 +8432,61 @@ img {
 
   .staff-shifts .shift-board,
   .staff-shifts .shift-history {
-    padding: 9px;
+    padding: 14px;
     border-radius: 10px;
   }
 
   .staff-shifts .shift-week-day {
-    grid-template-columns: 68px minmax(0, 1fr);
-    gap: 5px;
-    padding-block: 5px;
+    gap: 10px;
+    padding: 14px;
   }
 
   .staff-shifts .shift-week-day.is-today {
-    padding-inline: 4px;
+    padding: 10px;
+  }
+
+  .staff-shifts .shift-week-grid {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    grid-auto-columns: 100vw;
+    gap: 0;
+    margin-top: 10px;
+    padding: 4px 0 10px;
+    scroll-padding-inline: 0;
+    scroll-snap-type: x mandatory;
   }
 
   .staff-shifts .shift-week-day-slots {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: 10px;
   }
 
   .staff-shifts .shift-week-day .shift-slot,
   .staff-shifts .shift-week-day .shift-slot.is-registering {
-    grid-template-columns: 66px minmax(0, 1fr) 78px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(28px, 1fr) auto auto;
     grid-template-areas:
-      "time staff action"
-      "note note note";
-    align-items: center;
+      "time"
+      "staff"
+      "action"
+      "note";
+    align-items: start;
     gap: 3px 6px;
-    padding: 5px 6px;
+    padding: 10px;
     border-left-width: 2px;
     border-radius: 6px;
   }
 
   .staff-shifts .shift-week-day .shift-slot-time {
     display: grid;
-    gap: 1px;
+    grid-template-columns: max-content max-content;
+    align-items: baseline;
+    gap: 6px;
   }
 
   .staff-shifts .shift-week-day .shift-slot-time span,
   .staff-shifts .shift-week-day .shift-slot-time time {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .staff-shifts .shift-week-day .shift-slot-staff {
@@ -8428,18 +8504,20 @@ img {
   }
 
   .staff-shifts .shift-week-day .shift-slot-action {
-    gap: 3px;
+    gap: 8px;
   }
 
   .staff-shifts .shift-week-day .shift-slot-action > span {
-    font-size: 8px;
+    font-size: 10px;
+    text-align: left;
   }
 
   .staff-shifts .shift-week-day .shift-register-button,
   .staff-shifts .shift-week-day .shift-approve-button {
-    min-height: 27px;
-    padding: 3px;
-    font-size: 8px;
+    min-width: 90px;
+    min-height: 36px;
+    padding: 6px;
+    font-size: 10px;
   }
 
   .staff-shifts .shift-week-range {
@@ -8448,6 +8526,11 @@ img {
 
   .shift-week-summary {
     gap: 4px 10px;
+    font-size: 10px;
+  }
+
+  .shift-swipe-hint {
+    margin-top: 8px;
     font-size: 9px;
   }
 
@@ -8461,14 +8544,10 @@ img {
 }
 
 @media (max-width: 380px) {
-  .staff-shifts .shift-week-day {
-    grid-template-columns: 58px minmax(0, 1fr);
-  }
-
   .staff-shifts .shift-week-day .shift-slot,
   .staff-shifts .shift-week-day .shift-slot.is-registering {
-    grid-template-columns: 59px minmax(0, 1fr) 70px;
-    gap: 3px 4px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
 
   .shift-week-summary {

@@ -84,6 +84,7 @@ function StaffScheduleContent({ user }) {
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(user.role === "admin");
   const [historyError, setHistoryError] = useState("");
+  const [activeDayIndex, setActiveDayIndex] = useState(0);
 
   useEffect(() => {
     if (user.role !== "admin") return undefined;
@@ -277,7 +278,27 @@ function StaffScheduleContent({ user }) {
           )}
 
           {!error && (
-            <div className="shift-week-grid" aria-label="Lịch làm việc 7 ngày">
+            <div
+              className="shift-week-grid"
+              role="region"
+              aria-label="Lịch làm việc từ thứ Hai đến Chủ nhật, cuộn ngang để xem từng ngày"
+              tabIndex={0}
+              onScroll={(event) => {
+                const grid = event.currentTarget;
+                const gridLeft = grid.getBoundingClientRect().left;
+                let closestIndex = 0;
+                let closestDistance = Infinity;
+
+                Array.from(grid.children).forEach((day, index) => {
+                  const distance = Math.abs(day.getBoundingClientRect().left - gridLeft);
+                  if (distance < closestDistance) {
+                    closestIndex = index;
+                    closestDistance = distance;
+                  }
+                });
+                setActiveDayIndex(closestIndex);
+              }}
+            >
               {scheduleDates.map((date) => {
                 const dateKey = formatDateKey(date);
                 const dayShifts = visibleShifts.filter((shift) => shift.shiftDate === dateKey);
@@ -442,6 +463,22 @@ function StaffScheduleContent({ user }) {
                   </article>
                 );
               })}
+            </div>
+          )}
+          {!error && !loading && (
+            <div className="shift-swipe-hint">
+              <span aria-live="polite" aria-atomic="true">
+                Ngày {activeDayIndex + 1}/7 · Vuốt để chuyển từng ngày
+              </span>
+              <span className="shift-swipe-progress" aria-hidden="true">
+                {scheduleDates.map((date, index) => (
+                  <span
+                    className={index === activeDayIndex ? "is-active" : ""}
+                    key={formatDateKey(date)}
+                  />
+                ))}
+              </span>
+              <span aria-hidden="true">← · →</span>
             </div>
           )}
         </section>
