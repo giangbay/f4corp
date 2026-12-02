@@ -7962,3 +7962,463 @@ img {
     padding: 10px;
   }
 }
+
+.staff-shifts {
+  min-height: 0;
+  padding: 16px 0 24px;
+}
+
+.staff-shifts .shift-container {
+  width: calc(100% - 32px);
+  max-width: 1440px;
+}
+
+.staff-shifts .shift-heading {
+  display: flex;
+  max-width: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.shift-heading-copy .eyebrow {
+  font-size: 10px;
+}
+
+.shift-heading-copy h1 {
+  margin: 3px 0 2px;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.1;
+}
+
+.shift-heading-copy p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.shift-payroll-link {
+  min-height: 36px;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.staff-shifts .shift-board,
+.staff-shifts .shift-history {
+  padding: 12px;
+  border: 1px solid rgb(73 89 71 / 12%);
+  border-radius: 12px;
+  background: rgb(255 253 248 / 88%);
+  box-shadow: 0 6px 20px rgb(52 42 34 / 4%);
+}
+
+.staff-shifts .shift-board-heading {
+  align-items: center;
+  gap: 10px;
+}
+
+.staff-shifts .shift-board-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.staff-shifts .shift-week-range {
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: #f0eee6;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.shift-week-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 16px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.shift-week-summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shift-week-summary strong {
+  color: var(--green);
+  font-size: 11px;
+}
+
+.shift-week-summary .shift-pending-summary strong {
+  color: #a36a30;
+}
+
+.staff-shifts .shift-week-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 9px;
+  overflow: visible;
+  padding: 0;
+  border-top: 1px solid rgb(73 89 71 / 12%);
+}
+
+.staff-shifts .shift-week-day {
+  display: grid;
+  grid-template-columns: 102px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid rgb(73 89 71 / 10%);
+  border-radius: 0;
+  background: transparent;
+}
+
+.staff-shifts .shift-week-day:last-child {
+  border-bottom: 0;
+}
+
+.staff-shifts .shift-week-day.is-past {
+  opacity: 0.62;
+}
+
+.staff-shifts .shift-week-day.is-today {
+  padding-inline: 5px;
+  background: #eef2e9;
+  box-shadow: inset 3px 0 #82977b;
+}
+
+.staff-shifts .shift-week-day-heading {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 5px 4px 1px;
+  border: 0;
+  text-align: left;
+}
+
+.staff-shifts .shift-week-day-heading span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.staff-shifts .shift-week-day.is-today .shift-week-day-heading span {
+  color: var(--green);
+}
+
+.staff-shifts .shift-week-day-heading strong {
+  font-size: 11px;
+}
+
+.staff-shifts .shift-week-day-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+
+.staff-shifts .shift-week-day .shift-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px;
+  grid-template-areas:
+    "time action"
+    "staff action";
+  align-content: start;
+  align-items: start;
+  gap: 4px 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 7px;
+  border: 0;
+  border-left: 2px solid #82977b;
+  border-radius: 8px;
+  background: #f1f4ee;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.staff-shifts .shift-week-day .shift-slot-afternoon {
+  border-left-color: #bf8950;
+  background: #faf4e9;
+}
+
+.staff-shifts .shift-week-day .shift-slot-evening {
+  border-left-color: #707b66;
+  background: #f0f1eb;
+}
+
+.staff-shifts .shift-week-day .shift-slot.is-full {
+  background: #f8efe3;
+  box-shadow: none;
+}
+
+.staff-shifts .shift-week-day .shift-slot.is-registering {
+  grid-template-areas:
+    "time action"
+    "staff action"
+    "note note";
+}
+
+.staff-shifts .shift-week-day .shift-slot-time {
+  display: flex;
+  grid-area: time;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 5px;
+}
+
+.staff-shifts .shift-week-day .shift-slot-time span,
+.staff-shifts .shift-week-day .shift-slot-time time {
+  font-size: 10px;
+}
+
+.staff-shifts .shift-week-day .shift-slot-staff {
+  display: grid;
+  grid-area: staff;
+  min-height: 0;
+  gap: 3px;
+}
+
+.staff-shifts .shift-week-day .shift-slot-person {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font-size: 10px;
+}
+
+.staff-shifts .shift-week-day .shift-slot-person strong {
+  line-height: 1.25;
+}
+
+.staff-shifts .shift-week-day .shift-slot-person span {
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.staff-shifts .shift-week-day .shift-approval-badge {
+  padding: 2px 5px;
+  font-size: 9px;
+}
+
+.staff-shifts .shift-week-day .shift-slot-action {
+  display: grid;
+  grid-area: action;
+  align-content: start;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+
+.staff-shifts .shift-week-day .shift-slot-action > span {
+  font-size: 9px;
+  text-align: center;
+}
+
+.staff-shifts .shift-week-day .shift-register-button,
+.staff-shifts .shift-week-day .shift-approve-button {
+  width: 100%;
+  min-height: 29px;
+  padding: 4px 5px;
+  border-radius: 6px;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.staff-shifts .shift-week-day .shift-cancel-button {
+  font-size: 9px;
+}
+
+.staff-shifts .shift-week-day .shift-register-note {
+  grid-area: note;
+  gap: 5px;
+  margin-top: 2px;
+  padding-top: 7px;
+}
+
+.staff-shifts .shift-register-note textarea {
+  min-height: 52px;
+  padding: 7px 8px;
+}
+
+.staff-shifts .shift-register-note-actions .shift-register-button,
+.staff-shifts .shift-note-dismiss-button {
+  min-height: 32px;
+}
+
+.staff-shifts .shift-history {
+  margin-top: 10px;
+}
+
+.staff-shifts .shift-history > header {
+  margin-bottom: 7px;
+}
+
+.staff-shifts .shift-history h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.staff-shifts .shift-history .eyebrow {
+  font-size: 9px;
+}
+
+.staff-shifts .shift-history-table th,
+.staff-shifts .shift-history-table td {
+  padding: 7px 9px;
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .staff-shifts .shift-week-day-slots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .staff-shifts {
+    padding-block: 10px 18px;
+  }
+
+  .staff-shifts .shift-container {
+    width: calc(100% - 20px);
+  }
+
+  .staff-shifts .shift-heading {
+    align-items: center;
+    margin-bottom: 9px;
+  }
+
+  .shift-heading-copy h1 {
+    font-size: clamp(25px, 7vw, 32px);
+  }
+
+  .shift-heading-copy p {
+    font-size: 11px;
+  }
+
+  .shift-payroll-link {
+    min-height: 32px;
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+
+  .staff-shifts .shift-board,
+  .staff-shifts .shift-history {
+    padding: 9px;
+    border-radius: 10px;
+  }
+
+  .staff-shifts .shift-week-day {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 5px;
+    padding-block: 5px;
+  }
+
+  .staff-shifts .shift-week-day.is-today {
+    padding-inline: 4px;
+  }
+
+  .staff-shifts .shift-week-day-slots {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .staff-shifts .shift-week-day .shift-slot,
+  .staff-shifts .shift-week-day .shift-slot.is-registering {
+    grid-template-columns: 66px minmax(0, 1fr) 78px;
+    grid-template-areas:
+      "time staff action"
+      "note note note";
+    align-items: center;
+    gap: 3px 6px;
+    padding: 5px 6px;
+    border-left-width: 2px;
+    border-radius: 6px;
+  }
+
+  .staff-shifts .shift-week-day .shift-slot-time {
+    display: grid;
+    gap: 1px;
+  }
+
+  .staff-shifts .shift-week-day .shift-slot-time span,
+  .staff-shifts .shift-week-day .shift-slot-time time {
+    font-size: 9px;
+  }
+
+  .staff-shifts .shift-week-day .shift-slot-staff {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 6px;
+  }
+
+  .staff-shifts .shift-week-day .shift-slot-person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 5px;
+  }
+
+  .staff-shifts .shift-week-day .shift-slot-action {
+    gap: 3px;
+  }
+
+  .staff-shifts .shift-week-day .shift-slot-action > span {
+    font-size: 8px;
+  }
+
+  .staff-shifts .shift-week-day .shift-register-button,
+  .staff-shifts .shift-week-day .shift-approve-button {
+    min-height: 27px;
+    padding: 3px;
+    font-size: 8px;
+  }
+
+  .staff-shifts .shift-week-range {
+    font-size: 9px;
+  }
+
+  .shift-week-summary {
+    gap: 4px 10px;
+    font-size: 9px;
+  }
+
+  .staff-shifts .shift-history > header {
+    gap: 8px;
+  }
+
+  .staff-shifts .shift-history-table {
+    min-width: 600px;
+  }
+}
+
+@media (max-width: 380px) {
+  .staff-shifts .shift-week-day {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+
+  .staff-shifts .shift-week-day .shift-slot,
+  .staff-shifts .shift-week-day .shift-slot.is-registering {
+    grid-template-columns: 59px minmax(0, 1fr) 70px;
+    gap: 3px 4px;
+  }
+
+  .shift-week-summary {
+    gap: 3px 7px;
+  }
+}

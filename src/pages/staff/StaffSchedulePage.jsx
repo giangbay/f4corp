@@ -232,14 +232,16 @@ function StaffScheduleContent({ user }) {
     <section className="staff-shifts" id="dang-ky-ca" data-section-label="Đăng ký ca">
       <div className="shift-container">
         <header className="shift-heading">
-          <span className="eyebrow">Lịch làm việc tại Mộc</span>
-          <h1>Đăng ký giờ làm</h1>
-          <p>
-            Chọn ca từ thứ Hai đến Chủ nhật. Mỗi ca tối đa 2 nhân viên; lịch đăng ký,
-            hủy và xác nhận được lưu tự động cho quản lý.
-          </p>
-          <Link className="button button-outline" to={user.role === "admin" ? "/admin/payroll" : "/payroll"}>
-            Xem bảng công & lương
+          <div className="shift-heading-copy">
+            <span className="eyebrow">Lịch làm việc tại Mộc</span>
+            <h1>Đăng ký ca làm</h1>
+            <p>Chọn ca trống trong tuần, mỗi ca tối đa 2 nhân viên.</p>
+          </div>
+          <Link
+            className="button button-outline shift-payroll-link"
+            to={user.role === "admin" ? "/admin/payroll" : "/payroll"}
+          >
+            Bảng công <span aria-hidden="true">↗</span>
           </Link>
         </header>
 
@@ -250,18 +252,20 @@ function StaffScheduleContent({ user }) {
           aria-labelledby="shift-board-title"
         >
           <div className="shift-board-heading">
-            <div>
-              <h2 id="shift-board-title">Lịch đăng ký tuần này</h2>
-              <span className="shift-week-range">
-                {formatDayMonth(scheduleDates[0])} – {formatDayMonth(scheduleDates[6])}
-              </span>
-            </div>
+            <h2 id="shift-board-title">Lịch trong tuần</h2>
+            <span className="shift-week-range">
+              {formatDayMonth(scheduleDates[0])} – {formatDayMonth(scheduleDates[6])}
+            </span>
           </div>
-          <p className="shift-week-count">
-            Ca làm 07:00–22:00 · {registrationWindowShifts.length} lượt đăng ký trong tuần
+          <div className="shift-week-summary" aria-label="Tóm tắt lịch tuần">
+            <span><strong>7</strong> ngày</span>
+            <span>Ca làm 07:00–22:00</span>
+            <span><strong>{registrationWindowShifts.length}</strong> lượt đăng ký</span>
             {user.role === "admin" && pendingApprovals > 0 &&
-              ` · ${pendingApprovals} ca chờ xác nhận`}
-          </p>
+              <span className="shift-pending-summary">
+                <strong>{pendingApprovals}</strong> ca chờ duyệt
+              </span>}
+          </div>
 
           {submitError && (
             <p className="form-message form-message-error" role="alert">{submitError}</p>
