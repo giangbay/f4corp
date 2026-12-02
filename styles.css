@@ -5317,14 +5317,14 @@ img {
 .payroll-staff-summary,
 .attendance-list {
   display: grid;
-  gap: 14px;
+  gap: 10px;
 }
 
 .payroll-staff-summary h2,
 .attendance-list-heading h2 {
   margin: 0;
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 500;
 }
 
@@ -5342,45 +5342,45 @@ img {
 
 .attendance-card-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 .attendance-card {
   display: grid;
-  align-content: start;
+  grid-template-columns: minmax(130px, 0.8fr) minmax(140px, 1fr) minmax(170px, 1.1fr) auto;
+  align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: 11px 14px;
   border: 1px solid var(--line);
   background: var(--paper);
 }
 
-.attendance-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .attendance-card-date,
-.attendance-card-header h3,
-.attendance-card-staff,
-.attendance-card-detail,
-.attendance-card-pay {
+.attendance-card-staff {
   margin: 0;
 }
 
-.attendance-card-date,
-.attendance-card-staff {
+.attendance-card-when {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.attendance-card-date {
   color: var(--muted);
   font-size: 11px;
 }
 
-.attendance-card-header h3 {
-  margin-top: 3px;
-  font-family: var(--serif);
-  font-size: 20px;
-  font-weight: 500;
+.attendance-card-shift-time,
+.attendance-card-staff {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.attendance-card-shift-time {
+  color: var(--ink);
 }
 
 .attendance-status {
@@ -5397,43 +5397,17 @@ img {
   color: var(--green);
 }
 
-.attendance-card-detail {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.attendance-card-times {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  font-size: 10px;
-}
-
-.attendance-card-times span {
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-}
-
-.attendance-card-times strong {
-  color: var(--ink);
-  font-size: 12px;
-}
-
-.attendance-card-pay {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.attendance-card-pay strong {
-  color: var(--green);
-}
-
 .attendance-card-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.attendance-card-actions .button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 10px;
 }
 
 .attendance-card-actions .button:disabled {
@@ -8165,9 +8139,11 @@ img {
 }
 
 .staff-shifts .shift-week-grid {
+  --shift-day-card-width: min(820px, calc(100vw - 460px));
+
   flex: 1 1 auto;
   min-height: 0;
-  grid-auto-columns: 100%;
+  grid-auto-columns: var(--shift-day-card-width);
   grid-auto-flow: column;
   grid-template-columns: none;
   align-items: stretch;
@@ -8175,9 +8151,9 @@ img {
   margin-top: 14px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 4px 2px 12px;
+  padding: 4px max(0px, calc((100% - var(--shift-day-card-width)) / 2)) 12px;
   overscroll-behavior-x: contain;
-  scroll-padding-inline: 2px;
+  scroll-padding-inline: max(0px, calc((100% - var(--shift-day-card-width)) / 2));
   scroll-snap-type: x mandatory;
   scrollbar-color: var(--winter-ice) transparent;
   scrollbar-width: thin;
@@ -8199,7 +8175,7 @@ img {
   border: 1px solid rgb(73 89 71 / 12%);
   border-radius: 14px;
   background: #fbfaf6;
-  scroll-snap-align: start;
+  scroll-snap-align: center;
   scroll-snap-stop: always;
 }
 
@@ -8458,8 +8434,14 @@ img {
     padding: 10px;
   }
 
+  .staff-shifts .shift-week-day {
+    scroll-snap-align: start;
+  }
+
   .staff-shifts .shift-week-grid {
     width: 100vw;
+    --shift-day-card-width: 100vw;
+
     margin-left: calc(50% - 50vw);
     grid-auto-columns: 100vw;
     gap: 0;
@@ -8689,6 +8671,63 @@ img {
   .footer-bottom {
     flex-direction: column;
     gap: 6px;
+  }
+
+  .attendance-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "when staff status"
+      "actions actions actions";
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .attendance-card-when {
+    grid-area: when;
+  }
+
+  .attendance-card-staff {
+    grid-area: staff;
+  }
+
+  .attendance-status {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .attendance-card-actions {
+    grid-area: actions;
+  }
+
+  .attendance-card-actions .button {
+    min-height: 30px;
+    padding: 5px 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .attendance-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "when staff"
+      "status actions";
+  }
+
+  .attendance-card-when {
+    grid-area: when;
+  }
+
+  .attendance-card-staff {
+    grid-area: staff;
+  }
+
+  .attendance-status {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .attendance-card-actions {
+    grid-area: actions;
   }
 }
 
