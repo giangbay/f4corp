@@ -3,6 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { fetchApi, useApiResource } from "../../api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import StaffPayrollSection from "./StaffPayrollSection.jsx";
 
 const SHIFT_OPTIONS = [
   { name: "Sáng", tone: "morning", startTime: "07:00", endTime: "12:00" },
@@ -240,9 +241,9 @@ function StaffScheduleContent({ user }) {
           </div>
           <Link
             className="button button-outline shift-payroll-link"
-            to={user.role === "admin" ? "/admin/payroll" : "/payroll"}
+            to="/shifts#bang-cong"
           >
-            Bảng công <span aria-hidden="true">↗</span>
+            Bảng công & chấm công <span aria-hidden="true">↗</span>
           </Link>
         </header>
 
@@ -529,6 +530,7 @@ function StaffScheduleContent({ user }) {
             )}
           </section>
         )}
+        <StaffPayrollSection isAdmin={user.role === "admin"} />
       </div>
     </section>
   );

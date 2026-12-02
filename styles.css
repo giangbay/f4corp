@@ -62,8 +62,11 @@ html {
 
 .app-main :is([class$="-card"], [class*="-card "]),
 .app-main .revenue-report-summary article {
-  border-radius: 12px;
-  box-shadow: 0 10px 26px rgb(51 42 34 / 7%);
+  border: 1px solid rgb(73 89 71 / 12%);
+  border-radius: 14px;
+  box-shadow:
+    0 2px 6px rgb(51 42 34 / 4%),
+    0 12px 28px rgb(51 42 34 / 7%);
 }
 
 .app-main.is-home-page {
@@ -5248,11 +5251,21 @@ img {
   flex-wrap: wrap;
 }
 
-.staff-payroll-heading h1 {
+.staff-payroll-heading h2 {
   margin: 8px 0;
   font-family: var(--serif);
   font-size: clamp(28px, 4vw, 40px);
   font-weight: 500;
+}
+
+.staff-shifts .staff-payroll-page {
+  padding: 22px;
+  border: 1px solid rgb(73 89 71 / 12%);
+  border-radius: 14px;
+  background: rgb(255 253 248 / 90%);
+  box-shadow:
+    0 2px 6px rgb(51 42 34 / 4%),
+    0 12px 28px rgb(51 42 34 / 7%);
 }
 
 .staff-payroll-toolbar label {
@@ -8552,5 +8565,145 @@ img {
 
   .shift-week-summary {
     gap: 3px 7px;
+  }
+}
+
+.site-footer {
+  border-top: 1px solid rgb(207 177 138 / 45%);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(207 177 138 / 12%), transparent 42%),
+    linear-gradient(135deg, #334535, #29392c);
+  box-shadow: 0 -12px 32px rgb(51 42 34 / 8%);
+}
+
+.footer-inner {
+  display: grid;
+  gap: 28px;
+  padding-block: 34px 18px;
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 26px;
+}
+
+.footer-brand-block {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 4%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%);
+}
+
+.footer-brand {
+  font-size: 24px;
+}
+
+.footer-brand span {
+  color: #cfb18a;
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.footer-note,
+.footer-address {
+  margin: 0;
+  color: #c1d5ca;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.footer-link-group {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 11px;
+  color: #d7e3da;
+  font-size: 11px;
+}
+
+.footer-link-group h2 {
+  margin: 4px 0 5px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.footer-link-group a {
+  transition: color 160ms ease;
+}
+
+.footer-link-group a:hover,
+.footer-link-group a:focus-visible {
+  color: #e5c498;
+}
+
+.footer-link-group a:focus-visible,
+.footer-brand:focus-visible {
+  outline: 2px solid #e5c498;
+  outline-offset: 4px;
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+  color: #b3c9ba;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1000px) {
+  .footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer-brand-block {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .staff-shifts .staff-payroll-page {
+    padding: 16px;
+  }
+
+  .footer-inner {
+    gap: 22px;
+    padding-block: 24px 16px;
+  }
+
+  .footer-top {
+    gap: 22px 16px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 420px) {
+  .footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+
+  .footer-brand-block,
+  .footer-link-group:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-brand-block {
+    padding: 16px;
   }
 }

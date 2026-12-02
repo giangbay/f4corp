@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { io } from "socket.io-client";
 import { fetchApi, useApiResource } from "../../api.js";
 
@@ -341,20 +340,22 @@ export default function StaffPayrollSection({ isAdmin = false }) {
   }
 
   return (
-    <section className="staff-payroll-page" id="bang-cong" data-section-label="Bảng công">
+    <section
+      className="staff-payroll-page"
+      id="bang-cong"
+      data-section-label={isAdmin ? "Bảng công & lương" : "Chấm công của tôi"}
+      aria-labelledby="staff-payroll-title"
+    >
       <header className="staff-payroll-heading">
         <div>
           <p className="eyebrow">{isAdmin ? "QUẢN LÝ NHÂN SỰ" : "CA LÀM CỦA TÔI"}</p>
-          <h1>{isAdmin ? "Theo dõi chấm công" : "Chấm công theo ca"}</h1>
+          <h2 id="staff-payroll-title">{isAdmin ? "Bảng công & lương" : "Chấm công theo ca"}</h2>
           <p>
             {isAdmin
               ? "Xác nhận ngày công sau khi nhân viên checkout."
               : "Đăng ký ca, chờ quản lý xác nhận lịch rồi check-in và checkout."}
           </p>
         </div>
-        <Link className="button button-outline" to="/shifts">
-          {isAdmin ? "Duyệt lịch ca" : "Xem lịch và đăng ký ca"}
-        </Link>
       </header>
 
       <div className="staff-payroll-toolbar">

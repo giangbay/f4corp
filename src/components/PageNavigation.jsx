@@ -17,9 +17,8 @@ const NAV_LINKS = {
     matches: ["/reset-password"],
   },
   community: { to: "/chat", label: "Cộng đồng", icon: "community" },
-  shifts: { to: "/shifts", label: "Đăng ký ca", icon: "calendar" },
+  shifts: { to: "/shifts", label: "Ca làm & chấm công", icon: "calendar" },
   orders: { to: "/orders", label: "Đơn hàng", icon: "orders" },
-  payroll: { to: "/payroll", label: "Bảng công", icon: "payroll" },
   admin: { to: "/admin", label: "Tổng quan", icon: "home", end: true },
   adminOrders: {
     to: "/admin/orders",
@@ -28,12 +27,6 @@ const NAV_LINKS = {
     matches: ["/orders"],
   },
   revenue: { to: "/admin/revenue", label: "Doanh thu", icon: "revenue" },
-  adminPayroll: {
-    to: "/admin/payroll",
-    label: "Bảng công",
-    icon: "payroll",
-    matches: ["/payroll"],
-  },
   adminMenu: { to: "/admin/menu", label: "Sản phẩm", icon: "menu" },
   staff: { to: "/admin/staff", label: "Nhân viên", icon: "staff" },
   accounts: { to: "/admin/accounts", label: "Tài khoản", icon: "account" },
@@ -54,12 +47,12 @@ const NAVIGATION_GROUPS = {
     "Về Mộc": ["blog", "story", "space"],
   },
   staff: {
-    "Công việc": ["shifts", "orders", "payroll"],
+    "Công việc": ["shifts", "orders"],
     "Cộng đồng": ["community"],
     "Website": ["home", "menu"],
   },
   admin: {
-    "Vận hành": ["admin", "adminOrders", "revenue", "shifts", "adminPayroll"],
+    "Vận hành": ["admin", "adminOrders", "revenue", "shifts"],
     "Quản trị": ["adminMenu", "staff", "accounts", "analytics", "health", "seo"],
     "Website": [["home", { label: "Xem website", icon: "visit" }]],
   },

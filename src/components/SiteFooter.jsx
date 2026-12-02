@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 
 export default function SiteFooter() {
+  const year = new Date().getFullYear();
+
   return (
     <footer className="site-footer">
       <div className="footer-inner container">
@@ -12,27 +14,27 @@ export default function SiteFooter() {
             <p className="footer-note">Coffee, objects & a slower everyday.</p>
             <span className="footer-address">448 Tây Sơn · Đống Đa · Hà Nội</span>
           </div>
-          <div className="footer-link-group">
-            <strong>Khám phá</strong>
+          <nav className="footer-link-group" aria-label="Khám phá">
+            <h2>Khám phá</h2>
             <Link to="/menu">Thực đơn cà phê</Link>
             <Link to="/shop">Cửa hàng Mộc</Link>
             <Link to="/space">Không gian</Link>
-          </div>
-          <div className="footer-link-group">
-            <strong>Về Mộc</strong>
+          </nav>
+          <nav className="footer-link-group" aria-label="Về Mộc">
+            <h2>Về Mộc</h2>
             <Link to="/story">Câu chuyện</Link>
             <Link to="/blog">Tạp chí Mộc</Link>
             <Link to="/visit">Địa chỉ & liên hệ</Link>
-          </div>
-          <div className="footer-link-group">
-            <strong>Hỗ trợ</strong>
+          </nav>
+          <nav className="footer-link-group" aria-label="Hỗ trợ">
+            <h2>Hỗ trợ</h2>
             <Link to="/chinh-sach">Chính sách đặt hàng</Link>
             <a href="tel:0348211711">0348 211 711</a>
             <span>Mỗi ngày · 07:00 — 22:00</span>
-          </div>
+          </nav>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 Mộc Nhiên 448 · Cà phê và những món đồ được chọn kỹ.</span>
+          <span>© {year} Mộc Nhiên 448 · Cà phê và những món đồ được chọn kỹ.</span>
           <span>Hình ảnh minh họa từ Unsplash.</span>
         </div>
       </div>
