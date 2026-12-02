@@ -24,6 +24,7 @@ export default function SectionNavigator() {
             section.id,
         }))
         .filter((section) => section.id);
+      main.classList.toggle("has-multi-section-page", sectionItems.length >= 3);
       setSections((existing) =>
         existing.length === sectionItems.length &&
         existing.every(
@@ -63,7 +64,7 @@ export default function SectionNavigator() {
     };
   }, [isOpen]);
 
-  if (sections.length === 0) return null;
+  if (sections.length < 3) return null;
 
   return (
     <div className="section-navigator" ref={menuRef}>
@@ -84,6 +85,24 @@ export default function SectionNavigator() {
         hidden={!isOpen}
       >
         <strong className="section-menu-title">Các phần trên trang</strong>
+        <button
+          className="section-menu-link section-menu-top"
+          type="button"
+          onClick={() => {
+            document.querySelector(".app-main")?.scrollTo({
+              top: 0,
+              behavior: "smooth",
+            });
+            setIsOpen(false);
+          }}
+        >
+          <span className="section-menu-index" aria-hidden="true">↑</span>
+          <span className="section-menu-copy">
+            <span>Cuộn lên đầu trang</span>
+            <small>Đầu trang</small>
+          </span>
+          <span className="section-menu-arrow" aria-hidden="true">↑</span>
+        </button>
         {sections.map((section, index) => (
           <button
             className="section-menu-link"

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useApiResource } from "../api.js";
 import ResourceStatus from "../components/ResourceStatus.jsx";
 import { getMenuCategoryLabel, MENU_CATEGORIES } from "../menuCategories.js";
@@ -43,25 +43,11 @@ function MenuCard({ item, onAdd }) {
 export default function MenuPage() {
   const { data: items, loading, error } = useApiResource("/menu");
   const { addToOrder } = useOrder();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const handledAddToOrder = useRef(null);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const visibleItems =
     selectedCategory === "all"
       ? items
       : items.filter((item) => item.category === selectedCategory);
-
-  useEffect(() => {
-    const requestedItemId = Number(location.state?.addToOrder);
-    if (!items.length || !Number.isSafeInteger(requestedItemId)) return;
-    const requestKey = `${location.key}:${requestedItemId}`;
-    if (handledAddToOrder.current === requestKey) return;
-    handledAddToOrder.current = requestKey;
-    const requestedItem = items.find((item) => Number(item.id) === requestedItemId);
-    if (requestedItem) addToOrder(requestedItem, true);
-    navigate(location.pathname, { replace: true, state: null });
-  }, [addToOrder, items, location.pathname, location.state, navigate]);
 
   return (
     <>

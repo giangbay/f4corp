@@ -3,43 +3,43 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const PUBLIC_LINKS = [
-  { to: "/", label: "Trang chủ", icon: "home", end: true },
-  { to: "/menu", label: "Thực đơn", icon: "menu" },
-  { to: "/visit", label: "Ghé quán", icon: "visit" },
-  { to: "/blog", label: "Bài viết", icon: "blog" },
-  { to: "/story", label: "Câu chuyện", icon: "story" },
-  { to: "/space", label: "Không gian", icon: "space" },
-  { to: "/login", label: "Tài khoản", icon: "account", matches: ["/reset-password"] },
+  { to: "/", label: "Trang chủ", icon: "home", end: true, group: "Khám phá" },
+  { to: "/menu", label: "Thực đơn", icon: "menu", group: "Khám phá" },
+  { to: "/visit", label: "Ghé quán", icon: "visit", group: "Khám phá" },
+  { to: "/blog", label: "Bài viết", icon: "blog", group: "Về Mộc" },
+  { to: "/story", label: "Câu chuyện", icon: "story", group: "Về Mộc" },
+  { to: "/space", label: "Không gian", icon: "space", group: "Về Mộc" },
+  { to: "/login", label: "Tài khoản", icon: "account", matches: ["/reset-password"], group: "Tài khoản" },
 ];
 
 const CUSTOMER_LINKS = [
   ...PUBLIC_LINKS.slice(0, 3),
-  { to: "/chat", label: "Cộng đồng", icon: "community" },
+  { to: "/chat", label: "Cộng đồng", icon: "community", group: "Cộng đồng" },
   ...PUBLIC_LINKS.slice(3, 6),
 ];
 
 const STAFF_LINKS = [
-  { to: "/shifts", label: "Đăng ký ca", icon: "calendar" },
-  { to: "/orders", label: "Đơn hàng", icon: "orders" },
-  { to: "/payroll", label: "Bảng công", icon: "payroll" },
-  { to: "/chat", label: "Cộng đồng", icon: "community" },
-  { to: "/", label: "Trang chủ", icon: "home", end: true },
-  { to: "/menu", label: "Thực đơn", icon: "menu" },
+  { to: "/shifts", label: "Đăng ký ca", icon: "calendar", group: "Công việc" },
+  { to: "/orders", label: "Đơn hàng", icon: "orders", group: "Công việc" },
+  { to: "/payroll", label: "Bảng công", icon: "payroll", group: "Công việc" },
+  { to: "/chat", label: "Cộng đồng", icon: "community", group: "Cộng đồng" },
+  { to: "/", label: "Trang chủ", icon: "home", end: true, group: "Website" },
+  { to: "/menu", label: "Thực đơn", icon: "menu", group: "Website" },
 ];
 
 const ADMIN_LINKS = [
-  { to: "/admin", label: "Tổng quan", icon: "home", end: true },
-  { to: "/admin/orders", label: "Đơn hàng", icon: "orders", matches: ["/orders"] },
-  { to: "/admin/revenue", label: "Doanh thu", icon: "revenue" },
-  { to: "/shifts", label: "Lịch ca", icon: "calendar" },
-  { to: "/admin/menu", label: "Thực đơn", icon: "menu" },
-  { to: "/admin/payroll", label: "Bảng công", icon: "payroll", matches: ["/payroll"] },
-  { to: "/admin/staff", label: "Nhân viên", icon: "staff" },
-  { to: "/admin/accounts", label: "Tài khoản", icon: "account" },
-  { to: "/admin/analytics", label: "Lượt truy cập", icon: "analytics" },
-  { to: "/admin/health", label: "Sức khỏe web", icon: "health" },
-  { to: "/admin/seo", label: "SEO", icon: "seo" },
-  { to: "/", label: "Xem website", icon: "visit", end: true },
+  { to: "/admin", label: "Tổng quan", icon: "home", end: true, group: "Vận hành" },
+  { to: "/admin/orders", label: "Đơn hàng", icon: "orders", matches: ["/orders"], group: "Vận hành" },
+  { to: "/admin/revenue", label: "Doanh thu", icon: "revenue", group: "Vận hành" },
+  { to: "/shifts", label: "Lịch ca", icon: "calendar", group: "Vận hành" },
+  { to: "/admin/payroll", label: "Bảng công", icon: "payroll", matches: ["/payroll"], group: "Vận hành" },
+  { to: "/admin/menu", label: "Thực đơn", icon: "menu", group: "Quản trị" },
+  { to: "/admin/staff", label: "Nhân viên", icon: "staff", group: "Quản trị" },
+  { to: "/admin/accounts", label: "Tài khoản", icon: "account", group: "Quản trị" },
+  { to: "/admin/analytics", label: "Lượt truy cập", icon: "analytics", group: "Quản trị" },
+  { to: "/admin/health", label: "Sức khỏe web", icon: "health", group: "Quản trị" },
+  { to: "/admin/seo", label: "SEO", icon: "seo", group: "Quản trị" },
+  { to: "/", label: "Xem website", icon: "visit", end: true, group: "Website" },
 ];
 
 const ICON_PATHS = {
@@ -102,15 +102,63 @@ function PageNavLink({ link, pathname, onNavigate }) {
   );
 }
 
+function PageNavGroups({
+  links,
+  pathname,
+  onNavigate,
+  className = "",
+  isSidebarLayout = false,
+}) {
+  const groups = links.reduce((result, link) => {
+    const title = link.group || "Khác";
+    const group = result.find((item) => item.title === title);
+    if (group) group.links.push(link);
+    else result.push({ title, links: [link] });
+    return result;
+  }, []);
+
+  return groups.map((group) => {
+    const isCurrent = group.links.some((link) => isCurrentLink(link, pathname));
+    return (
+      <details
+        className={`page-nav-group${isSidebarLayout ? " is-sidebar-group" : ""} ${className}`}
+        key={group.title}
+      >
+        <summary className={`page-nav-group-toggle${isCurrent ? " is-current-context" : ""}`}>
+          <span>{group.title}</span>
+          <span className="page-nav-group-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <nav className="page-nav-group-menu" aria-label={group.title}>
+          {group.links.map((link) => (
+            <PageNavLink
+              key={link.to}
+              link={link}
+              pathname={pathname}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </nav>
+      </details>
+    );
+  });
+}
+
 export default function PageNavigation() {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const isSidebarLayout = user?.role === "staff" || user?.role === "admin";
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const mobileNavigationRef = useRef(null);
+  const desktopNavigationRef = useRef(null);
 
   useEffect(() => {
     setIsMoreOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    document.body.classList.toggle("page-navigation-more-open", isMoreOpen);
+    return () => document.body.classList.remove("page-navigation-more-open");
+  }, [isMoreOpen]);
 
   useEffect(() => {
     if (!isMoreOpen) return undefined;
@@ -143,14 +191,41 @@ export default function PageNavigation() {
   const primaryLinks = allLinks.slice(0, primaryCount);
   const moreLinks = allLinks.slice(primaryCount);
   const isMoreCurrent = moreLinks.some((link) => isCurrentLink(link, pathname));
+  const closeDesktopGroups = () => {
+    desktopNavigationRef.current
+      ?.querySelectorAll("details[open]")
+      .forEach((group) => {
+        group.open = false;
+      });
+  };
+  const closeMobileGroups = () => {
+    mobileNavigationRef.current
+      ?.querySelectorAll("details[open]")
+      .forEach((group) => {
+        group.open = false;
+      });
+    setIsMoreOpen(false);
+  };
 
   return (
     <>
-      <nav className="page-navigation-desktop" aria-label="Điều hướng trang">
-        <div className="page-navigation-desktop-inner">
-          {allLinks.map((link) => (
-            <PageNavLink key={link.to} link={link} pathname={pathname} />
-          ))}
+      <nav
+        className={`page-navigation-desktop${user?.role === "staff" ? " is-staff-layout" : user?.role === "admin" ? " is-admin-layout" : ""}`}
+        aria-label="Điều hướng trang"
+      >
+        <div className="page-navigation-desktop-inner" ref={desktopNavigationRef}>
+          {isSidebarLayout && (
+            <div className="page-nav-role-heading">
+              <span>{user.role === "admin" ? "KHÔNG GIAN QUẢN LÝ" : "KHÔNG GIAN NHÂN VIÊN"}</span>
+              <strong>{user.role === "admin" ? "Điều hành Mộc" : "Ca làm của tôi"}</strong>
+            </div>
+          )}
+          <PageNavGroups
+            links={allLinks}
+            pathname={pathname}
+            onNavigate={isSidebarLayout ? undefined : closeDesktopGroups}
+            isSidebarLayout={isSidebarLayout}
+          />
         </div>
       </nav>
       <div className="page-navigation-mobile" ref={mobileNavigationRef}>
@@ -158,20 +233,20 @@ export default function PageNavigation() {
           className="page-navigation-more"
           id="mobile-page-navigation-more"
           aria-label="Các trang khác"
+          data-role={user?.role ?? "customer"}
           hidden={!isMoreOpen}
         >
-          {moreLinks.map((link) => (
-            <PageNavLink
-              key={link.to}
-              link={link}
-              pathname={pathname}
-              onNavigate={() => setIsMoreOpen(false)}
-            />
-          ))}
+          <PageNavGroups
+            links={moreLinks}
+            pathname={pathname}
+            className="is-mobile-group"
+            onNavigate={closeMobileGroups}
+          />
         </nav>
         <nav
           className="page-navigation-mobile-bar"
           aria-label="Điều hướng chính"
+          data-role={user?.role ?? "customer"}
           style={{ "--page-nav-count": primaryLinks.length + 1 }}
         >
           {primaryLinks.map((link) => (

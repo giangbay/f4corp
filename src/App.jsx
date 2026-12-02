@@ -7,22 +7,28 @@ import ScrollProgress from "./components/ScrollProgress.jsx";
 import ScrollToLocation from "./components/ScrollToLocation.jsx";
 import SiteFooter from "./components/SiteFooter.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
+import { useAuth } from "./context/AuthContext.jsx";
 import { OrderProvider } from "./context/OrderContext.jsx";
 import AppRoutes from "./routes/AppRoutes.jsx";
 
 export default function App() {
+  const { user } = useAuth();
+  const layoutRole = user?.role ?? "customer";
+
   return (
     <OrderProvider>
-      <div className="app-shell">
+      <div className={`app-shell app-shell-role-${layoutRole}`}>
         <PageViewTracker />
         <ScrollProgress />
         <ScrollToLocation />
         <SiteHeader />
-        <PageNavigation />
-        <main className="app-main">
-          <AppRoutes />
-          <SiteFooter />
-        </main>
+        <div className={`app-content-layout app-content-layout-${layoutRole}`}>
+          <PageNavigation />
+          <main className="app-main">
+            <AppRoutes />
+            <SiteFooter />
+          </main>
+        </div>
         <SectionNavigator />
       </div>
     </OrderProvider>

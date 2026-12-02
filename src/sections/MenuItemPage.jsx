@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useOrder } from "../context/OrderContext.jsx";
 import { useApiResource } from "../api.js";
 import MenuItemSidebar from "../components/MenuItemSidebar.jsx";
 import MenuReviews from "../components/MenuReviews.jsx";
@@ -12,7 +13,7 @@ import { getMenuItemPath } from "../menuSlug.js";
 
 export default function MenuItemPage() {
   const { slug } = useParams();
-  const navigate = useNavigate();
+  const { addToOrder } = useOrder();
   const { user } = useAuth();
   const { data: items, loading, error } = useApiResource("/menu");
   const {
@@ -146,9 +147,7 @@ export default function MenuItemPage() {
                     <button
                       className="button"
                       type="button"
-                      onClick={() =>
-                        navigate("/menu", { state: { addToOrder: item.id } })
-                      }
+                      onClick={() => addToOrder(item, true)}
                     >
                       Thêm vào đơn
                     </button>
