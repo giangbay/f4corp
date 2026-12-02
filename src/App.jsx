@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { fetchApi } from "./api.js";
 import PageNavigation from "./components/PageNavigation.jsx";
@@ -14,6 +14,7 @@ import AppRoutes from "./routes/AppRoutes.jsx";
 export default function App() {
   const { user } = useAuth();
   const layoutRole = user?.role ?? "customer";
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
     <OrderProvider>
@@ -21,9 +22,15 @@ export default function App() {
         <PageViewTracker />
         <ScrollProgress />
         <ScrollToLocation />
-        <SiteHeader />
+        <SiteHeader
+          isMobileMenuOpen={isMobileMenuOpen}
+          onMobileMenuToggle={() => setIsMobileMenuOpen((open) => !open)}
+        />
         <div className={`app-content-layout app-content-layout-${layoutRole}`}>
-          <PageNavigation />
+          <PageNavigation
+            isMobileMenuOpen={isMobileMenuOpen}
+            setIsMobileMenuOpen={setIsMobileMenuOpen}
+          />
           <main className="app-main">
             <AppRoutes />
             <SiteFooter />

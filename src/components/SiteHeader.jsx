@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
-export default function SiteHeader() {
+export default function SiteHeader({ isMobileMenuOpen, onMobileMenuToggle }) {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const headerRef = useRef(null);
@@ -84,6 +84,21 @@ export default function SiteHeader() {
               </svg>
             </button>
           )}
+          <button
+            className="mobile-menu-toggle"
+            type="button"
+            aria-label={isMobileMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-page-navigation-more"
+            onClick={() => {
+              setIsAccountOpen(false);
+              onMobileMenuToggle();
+            }}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
         </div>
         {user && (
           <div

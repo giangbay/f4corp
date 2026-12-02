@@ -35,9 +35,13 @@ function formatDayMonth(date) {
 }
 
 function getScheduleDates(today) {
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  monday.setHours(12, 0, 0, 0);
+
   return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() + index);
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + index);
     date.setHours(12, 0, 0, 0);
     return date;
   });
@@ -70,7 +74,8 @@ function StaffScheduleContent({ user }) {
     loading,
     error,
   } = useApiResource("/staff-shifts");
-  const [note, setNote] = useState("");
+  const [activeRegistrationSlot, setActiveRegistrationSlot] = useState("");
+  const [registrationNote, setRegistrationNote] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [realtimeError, setRealtimeError] = useState("");
   const [submittingSlot, setSubmittingSlot] = useState("");
@@ -133,7 +138,7 @@ function StaffScheduleContent({ user }) {
     return () => socket.disconnect();
   }, [setShifts, user.role]);
 
-  async function registerShift(shiftDate, shiftOption) {
+  async function registerShift(shiftDate, shiftOption, note = "") {
     setSubmitError("");
     const slotKey = `${shiftDate}:${shiftOption.startTime}`;
     setSubmittingSlot(slotKey);
@@ -145,11 +150,12 @@ function StaffScheduleContent({ user }) {
           shiftDate,
           startTime: shiftOption.startTime,
           endTime: shiftOption.endTime,
-          note,
+          note: note.trim(),
         }),
       });
       setShifts((existing) => [shift, ...existing.filter((item) => item.id !== shift.id)]);
-      setNote("");
+      setActiveRegistrationSlot("");
+      setRegistrationNote("");
     } catch (requestError) {
       setSubmitError(requestError.message);
     } finally {
@@ -209,10 +215,11 @@ function StaffScheduleContent({ user }) {
   const today = new Date();
   const todayKey = formatDateKey(today);
   const scheduleDates = getScheduleDates(today);
+  const registrationStartKey = formatDateKey(scheduleDates[0]);
   const registrationEndKey = formatDateKey(scheduleDates[6]);
   const registrationWindowShifts = visibleShifts.filter(
     (shift) =>
-      shift.shiftDate >= todayKey && shift.shiftDate <= registrationEndKey,
+      shift.shiftDate >= registrationStartKey && shift.shiftDate <= registrationEndKey,
   );
   const pendingApprovals = registrationWindowShifts.filter(
     (shift) => !shift.isApproved,
@@ -228,7 +235,7 @@ function StaffScheduleContent({ user }) {
           <span className="eyebrow">Lịch làm việc tại Mộc</span>
           <h1>Đăng ký giờ làm</h1>
           <p>
-            Chọn ca trong lịch 7 ngày tới. Mỗi ca tối đa 2 nhân viên; lịch đăng ký,
+            Chọn ca từ thứ Hai đến Chủ nhật. Mỗi ca tối đa 2 nhân viên; lịch đăng ký,
             hủy và xác nhận được lưu tự động cho quản lý.
           </p>
           <Link className="button button-outline" to={user.role === "admin" ? "/admin/payroll" : "/payroll"}>
@@ -256,16 +263,6 @@ function StaffScheduleContent({ user }) {
               ` · ${pendingApprovals} ca chờ xác nhận`}
           </p>
 
-          <div className="shift-note-field">
-            <label htmlFor="shift-note">Ghi chú cho ca đăng ký (không bắt buộc)</label>
-            <textarea
-              id="shift-note"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={300}
-              rows={2}
-            />
-          </div>
           {submitError && (
             <p className="form-message form-message-error" role="alert">{submitError}</p>
           )}
@@ -282,7 +279,7 @@ function StaffScheduleContent({ user }) {
                 const dayShifts = visibleShifts.filter((shift) => shift.shiftDate === dateKey);
                 return (
                   <article
-                    className={`shift-week-day${dateKey === todayKey ? " is-today" : ""}`}
+                    className={`shift-week-day${dateKey === todayKey ? " is-today" : ""}${dateKey < todayKey ? " is-past" : ""}`}
                     key={dateKey}
                   >
                     <header className="shift-week-day-heading">
@@ -301,14 +298,18 @@ function StaffScheduleContent({ user }) {
                         );
                         const isFull = slotShifts.length >= 2;
                         const isPastShift =
-                          dateKey === todayKey && todayTime >= shiftOption.endTime;
+                          dateKey < todayKey ||
+                          (dateKey === todayKey && todayTime >= shiftOption.endTime);
                         const isStartedShift =
-                          dateKey === todayKey && todayTime >= shiftOption.startTime;
+                          dateKey < todayKey ||
+                          (dateKey === todayKey && todayTime >= shiftOption.startTime);
                         const slotKey = `${dateKey}:${shiftOption.startTime}`;
+                        const noteInputId = `shift-note-${dateKey}-${shiftOption.startTime.replace(":", "")}`;
+                        const isRegistering = activeRegistrationSlot === slotKey;
 
                         return (
                           <article
-                            className={`shift-slot shift-slot-${shiftOption.tone}${isFull ? " is-full" : ""}`}
+                            className={`shift-slot shift-slot-${shiftOption.tone}${isFull ? " is-full" : ""}${isRegistering ? " is-registering" : ""}`}
                             key={shiftOption.startTime}
                           >
                             <div className="shift-slot-time">
@@ -364,26 +365,72 @@ function StaffScheduleContent({ user }) {
                             </div>
                             <div className="shift-slot-action">
                               <span>{slotShifts.length}/2 người</span>
-                              <button
-                                className="shift-register-button"
-                                type="button"
-                                disabled={
-                                  loading || isPastShift || isFull || alreadyRegistered ||
-                                  submittingSlot === slotKey
-                                }
-                                onClick={() => registerShift(dateKey, shiftOption)}
-                              >
-                                {submittingSlot === slotKey
-                                  ? "Đang lưu…"
-                                  : alreadyRegistered
+                              {!isRegistering && (
+                                <button
+                                  className="shift-register-button"
+                                  type="button"
+                                  disabled={
+                                    loading || isPastShift || isFull || alreadyRegistered ||
+                                    submittingSlot === slotKey
+                                  }
+                                  onClick={() => {
+                                    setSubmitError("");
+                                    setRegistrationNote("");
+                                    setActiveRegistrationSlot(slotKey);
+                                  }}
+                                >
+                                  {alreadyRegistered
                                     ? "Đã đăng ký"
                                     : isFull
                                       ? "Đã đủ người"
                                       : isPastShift
                                         ? "Đã qua"
                                         : "Đăng ký"}
-                              </button>
+                                </button>
+                              )}
                             </div>
+                            {isRegistering && (
+                              <div className="shift-register-note">
+                                <label htmlFor={noteInputId}>
+                                  Ghi chú cho ca này (không bắt buộc)
+                                </label>
+                                <textarea
+                                  id={noteInputId}
+                                  value={registrationNote}
+                                  onChange={(event) => setRegistrationNote(event.target.value)}
+                                  maxLength={300}
+                                  rows={2}
+                                />
+                                <div className="shift-register-note-actions">
+                                  <button
+                                    className="shift-register-button"
+                                    type="button"
+                                    disabled={
+                                      loading || isPastShift || isFull || alreadyRegistered ||
+                                      submittingSlot === slotKey
+                                    }
+                                    onClick={() =>
+                                      registerShift(dateKey, shiftOption, registrationNote)
+                                    }
+                                  >
+                                    {submittingSlot === slotKey
+                                      ? "Đang lưu…"
+                                      : "Xác nhận đăng ký"}
+                                  </button>
+                                  <button
+                                    className="shift-note-dismiss-button"
+                                    type="button"
+                                    disabled={submittingSlot === slotKey}
+                                    onClick={() => {
+                                      setActiveRegistrationSlot("");
+                                      setRegistrationNote("");
+                                    }}
+                                  >
+                                    Đóng
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </article>
                         );
                       })}
