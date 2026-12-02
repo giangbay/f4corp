@@ -32,9 +32,9 @@ function MenuCard({ item, onAdd }) {
       <button
         className="menu-card-add"
         type="button"
-        onClick={() => onAdd(item)}
+        onClick={() => onAdd(item, true)}
       >
-        Thêm vào đơn
+        Chọn món
       </button>
     </article>
   );
