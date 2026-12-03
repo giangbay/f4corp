@@ -3,11 +3,8 @@ import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { fetchApi, useApiResource } from "../../api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
-<<<<<<< HEAD
 import { useShiftNotifications } from "../../context/ShiftNotificationContext.jsx";
-=======
 import StaffPayrollSection from "./StaffPayrollSection.jsx";
->>>>>>> c4c489c13e6b05cf4b51d4f3d557220efe712c2a
 
 const SHIFT_OPTIONS = [
   { name: "Sáng", tone: "morning", startTime: "07:00", endTime: "12:00" },

@@ -56,6 +56,16 @@ function formatDuration(minutes) {
   return `${hours} giờ ${remainder} phút`;
 }
 
+function formatCountdown(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+}
+
 function getShiftState(shift, now) {
   const today = getVietnamDate(now);
   const todayTimestamp = now.getTime();
@@ -86,7 +96,10 @@ function getShiftState(shift, now) {
     return { label: "Ca đã qua" };
   }
   if (!isToday || todayTimestamp < startTimestamp) {
-    return { label: "Chưa đến giờ" };
+    return {
+      label: "Chưa đến giờ",
+      countdown: formatCountdown(startTimestamp - todayTimestamp),
+    };
   }
   if (todayTimestamp >= endTimestamp) {
     return { label: "Ca đã kết thúc" };
@@ -144,7 +157,7 @@ function AttendanceCard({
               disabled={!state.canCheckIn || saving}
               onClick={() => onAttendance(shift, "check-in")}
             >
-              Check-in
+              {state.countdown ? `Check-in sau ${state.countdown}` : "Check-in"}
             </button>
           )}
           {canCheckOut && (
@@ -360,7 +373,7 @@ export default function StaffPayrollSection({ isAdmin = false }) {
           <div>
             <h2>{isAdmin ? "Các ca đã đăng ký" : "Ca làm của tôi"}</h2>
             {!isAdmin && (
-              <p>Nút check-in chỉ mở đúng ngày và sau giờ bắt đầu ca.</p>
+              <p>Nút Check-in sẽ đếm ngược và mở đúng ngày, sau giờ bắt đầu ca.</p>
             )}
           </div>
         </div>

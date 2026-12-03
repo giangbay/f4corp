@@ -8550,7 +8550,6 @@ img {
   }
 }
 
-<<<<<<< HEAD
 .shift-notifications {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
@@ -8586,7 +8585,8 @@ img {
   cursor: pointer;
   font-size: 20px;
   line-height: 1;
-=======
+}
+
 .site-footer {
   border-top: 1px solid rgb(207 177 138 / 45%);
   background:
@@ -8782,5 +8782,4 @@ img {
   .footer-brand-block {
     padding: 16px;
   }
->>>>>>> c4c489c13e6b05cf4b51d4f3d557220efe712c2a
 }

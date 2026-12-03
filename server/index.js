@@ -1410,7 +1410,7 @@ app.patch(
     }
 
     const shift = await one(`
-      SELECT id, user_id AS userId, is_approved AS isApproved,
+      SELECT staff_shifts.id, user_id AS userId, is_approved AS isApproved,
         check_in_at AS checkInAt, check_out_at AS checkOutAt,
         users.name AS staffName,
         DATE_FORMAT(shift_date, '%Y-%m-%d') AS shiftDate,
