@@ -12,12 +12,6 @@ const SHIFT_OPTIONS = [
   { name: "Tối", tone: "evening", startTime: "17:00", endTime: "22:00" },
 ];
 
-const HISTORY_ACTIONS = {
-  registered: "Đăng ký ca",
-  cancelled: "Hủy ca",
-  approved: "Xác nhận ca",
-};
-
 const VIETNAM_OFFSET = "+07:00";
 
 function formatCountdown(milliseconds) {
@@ -115,9 +109,6 @@ function StaffScheduleContent({ user }) {
   const [submittingSlot, setSubmittingSlot] = useState("");
   const [cancellingShiftId, setCancellingShiftId] = useState("");
   const [approvingShiftId, setApprovingShiftId] = useState("");
-  const [history, setHistory] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(user.role === "admin");
-  const [historyError, setHistoryError] = useState("");
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const [liveNow, setLiveNow] = useState(() => new Date());
 
@@ -125,21 +116,6 @@ function StaffScheduleContent({ user }) {
     const timer = window.setInterval(() => setLiveNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (user.role !== "admin") return undefined;
-    const controller = new AbortController();
-    fetchApi("/admin/staff-shift-history", { signal: controller.signal })
-      .then(setHistory)
-      .catch((requestError) => {
-        if (requestError.name !== "AbortError")
-          setHistoryError(requestError.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setHistoryLoading(false);
-      });
-    return () => controller.abort();
-  }, [user.role]);
 
   useEffect(() => {
     const socket = io();
@@ -173,12 +149,6 @@ function StaffScheduleContent({ user }) {
             : shift,
         ),
       );
-    });
-    socket.on("staff-shift:history-updated", () => {
-      if (user.role !== "admin") return;
-      fetchApi("/admin/staff-shift-history")
-        .then(setHistory)
-        .catch((requestError) => setHistoryError(requestError.message));
     });
     return () => socket.disconnect();
   }, [setShifts, user.role]);
@@ -333,6 +303,7 @@ function StaffScheduleContent({ user }) {
           </Link>
         </header>
 
+        <div className="shift-workspace">
         <section
           className="shift-board"
           id="lich-ca-trong-tuan"
@@ -636,64 +607,10 @@ function StaffScheduleContent({ user }) {
           )}
         </section>
 
-        {user.role === "admin" && (
-          <section
-            className="shift-history"
-            id="lich-su-dang-ky"
-            data-section-label="Lịch sử đăng ký ca"
-            aria-labelledby="shift-history-title"
-          >
-            <header>
-              <div>
-                <span className="eyebrow">Nhật ký tự động</span>
-                <h2 id="shift-history-title">Lịch sử đăng ký ca</h2>
-              </div>
-              <span>{history.length} hoạt động gần đây</span>
-            </header>
-            {historyError && (
-              <p className="form-message form-message-error" role="alert">
-                {historyError}
-              </p>
-            )}
-            {historyLoading && (
-              <p className="resource-message">Đang tải lịch sử…</p>
-            )}
-            {!historyLoading && !historyError && history.length === 0 && (
-              <p className="resource-message">Chưa có hoạt động đăng ký ca.</p>
-            )}
-            {!historyLoading && history.length > 0 && (
-              <div className="shift-history-table-wrap">
-                <table className="shift-history-table">
-                  <thead>
-                    <tr>
-                      <th>Thời điểm</th>
-                      <th>Hoạt động</th>
-                      <th>Nhân viên</th>
-                      <th>Ca làm</th>
-                      <th>Thực hiện bởi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          {new Date(item.createdAt).toLocaleString("vi-VN")}
-                        </td>
-                        <td>{HISTORY_ACTIONS[item.action] ?? item.action}</td>
-                        <td>{item.staffName}</td>
-                        <td>
-                          {item.shiftDate} · {item.startTime}–{item.endTime}
-                        </td>
-                        <td>{item.actorName}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        )}
+        <div className="shift-workspace-side">
         <StaffPayrollSection isAdmin={user.role === "admin"} />
+        </div>
+        </div>
       </div>
     </section>
   );

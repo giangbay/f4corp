@@ -221,11 +221,21 @@ export default function StaffPayrollSection({ isAdmin = false }) {
     };
   }, [setShifts]);
 
-  const visibleShifts = [...shifts].sort(
-    (first, second) =>
-      second.shiftDate.localeCompare(first.shiftDate) ||
-      second.startTime.localeCompare(first.startTime),
+  const todayKey = getVietnamDate(now);
+  const visibleDateKeys = new Set(
+    Array.from({ length: 3 }, (_, index) => {
+      const date = new Date(`${todayKey}T12:00:00${VIETNAM_OFFSET}`);
+      date.setDate(date.getDate() + index);
+      return getVietnamDate(date);
+    }),
   );
+  const visibleShifts = [...shifts]
+    .filter((shift) => visibleDateKeys.has(shift.shiftDate))
+    .sort(
+      (first, second) =>
+        first.shiftDate.localeCompare(second.shiftDate) ||
+        first.startTime.localeCompare(second.startTime),
+    );
   const payrollSummary = useMemo(() => {
     if (!isAdmin) return [];
     const byStaff = new Map();
