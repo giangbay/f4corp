@@ -367,6 +367,11 @@ async function authenticateSocket(socket, next) {
 io.use(authenticateSocket);
 io.on("connection", (socket) => {
   socket.join("chat");
+  if (socket.data.user?.role === "admin") {
+    socket.join("staff-shift:admins");
+  } else if (socket.data.user?.role === "staff") {
+    socket.join(`staff-shift:user:${socket.data.user.id}`);
+  }
 });
 
 app.post(
@@ -1368,6 +1373,10 @@ app.post(
       transactionStarted = false;
 
       io.emit("staff-shift:created", shift);
+      io.to("staff-shift:admins").emit("staff-shift:notification", {
+        actorId: request.user.id,
+        message: `${shift.staffName} vừa đăng ký ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate}.`,
+      });
       io.emit("staff-shift:history-updated");
       response.status(201).json(shift);
     } catch (error) {
@@ -1401,7 +1410,7 @@ app.patch(
     }
 
     const shift = await one(`
-      SELECT id, is_approved AS isApproved,
+      SELECT id, user_id AS userId, is_approved AS isApproved,
         check_in_at AS checkInAt, check_out_at AS checkOutAt,
         users.name AS staffName,
         DATE_FORMAT(shift_date, '%Y-%m-%d') AS shiftDate,
@@ -1466,6 +1475,16 @@ app.patch(
     }
 
     io.emit("staff-shift:approval-updated", { id: shiftId, isApproved: true });
+    const approvalMessage =
+      `Ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate} của ${shift.staffName} đã được xác nhận.`;
+    io.to(`staff-shift:user:${shift.userId}`).emit("staff-shift:notification", {
+      actorId: request.user.id,
+      message: approvalMessage,
+    });
+    io.to("staff-shift:admins").emit("staff-shift:notification", {
+      actorId: request.user.id,
+      message: approvalMessage,
+    });
     io.emit("staff-shift:history-updated");
     response.json({ id: shiftId, isApproved: true });
   }),

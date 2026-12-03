@@ -9,6 +9,7 @@ import SiteFooter from "./components/SiteFooter.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import { OrderProvider } from "./context/OrderContext.jsx";
+import { ShiftNotificationProvider } from "./context/ShiftNotificationContext.jsx";
 import AppRoutes from "./routes/AppRoutes.jsx";
 
 export default function App() {
@@ -18,26 +19,28 @@ export default function App() {
 
   return (
     <OrderProvider>
-      <div className={`app-shell app-shell-role-${layoutRole}`}>
-        <PageViewTracker />
-        <ScrollProgress />
-        <ScrollToLocation />
-        <SiteHeader
-          isMobileMenuOpen={isMobileMenuOpen}
-          onMobileMenuToggle={() => setIsMobileMenuOpen((open) => !open)}
-        />
-        <div className={`app-content-layout app-content-layout-${layoutRole}`}>
-          <PageNavigation
+      <ShiftNotificationProvider user={user}>
+        <div className={`app-shell app-shell-role-${layoutRole}`}>
+          <PageViewTracker />
+          <ScrollProgress />
+          <ScrollToLocation />
+          <SiteHeader
             isMobileMenuOpen={isMobileMenuOpen}
-            setIsMobileMenuOpen={setIsMobileMenuOpen}
+            onMobileMenuToggle={() => setIsMobileMenuOpen((open) => !open)}
           />
-          <main className="app-main">
-            <AppRoutes />
-            <SiteFooter />
-          </main>
+          <div className={`app-content-layout app-content-layout-${layoutRole}`}>
+            <PageNavigation
+              isMobileMenuOpen={isMobileMenuOpen}
+              setIsMobileMenuOpen={setIsMobileMenuOpen}
+            />
+            <main className="app-main">
+              <AppRoutes />
+              <SiteFooter />
+            </main>
+          </div>
+          <SectionNavigator />
         </div>
-        <SectionNavigator />
-      </div>
+      </ShiftNotificationProvider>
     </OrderProvider>
   );
 }

@@ -3,6 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { fetchApi, useApiResource } from "../../api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useShiftNotifications } from "../../context/ShiftNotificationContext.jsx";
 
 const SHIFT_OPTIONS = [
   { name: "Sáng", tone: "morning", startTime: "07:00", endTime: "12:00" },
@@ -68,6 +69,7 @@ export default function StaffSchedulePage() {
 }
 
 function StaffScheduleContent({ user }) {
+  const notify = useShiftNotifications();
   const {
     data: shifts,
     setData: setShifts,
@@ -156,6 +158,7 @@ function StaffScheduleContent({ user }) {
       setShifts((existing) => [shift, ...existing.filter((item) => item.id !== shift.id)]);
       setActiveRegistrationSlot("");
       setRegistrationNote("");
+      notify(`Đã gửi đăng ký ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate}.`);
     } catch (requestError) {
       setSubmitError(requestError.message);
     } finally {
@@ -201,6 +204,7 @@ function StaffScheduleContent({ user }) {
             : item,
         ),
       );
+      notify(`Đã xác nhận ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate} của ${shift.staffName}.`);
     } catch (requestError) {
       setSubmitError(requestError.message);
     } finally {
