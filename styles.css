@@ -5373,10 +5373,9 @@ img {
 
 .attendance-card {
   display: grid;
-  grid-template-columns: minmax(130px, 0.8fr) minmax(140px, 1fr) minmax(
-      170px,
-      1.1fr
-    ) auto;
+  grid-template-columns:
+    minmax(130px, 0.8fr) minmax(140px, 1fr) minmax(170px, 1.1fr)
+    auto;
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
