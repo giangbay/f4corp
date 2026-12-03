@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { io } from "socket.io-client";
 import { fetchApi, useApiResource } from "../../api.js";
 
@@ -39,17 +38,6 @@ function formatShiftDate(date) {
   }).format(new Date(`${date}T12:00:00${VIETNAM_OFFSET}`));
 }
 
-function formatAttendanceTime(value) {
-  if (!value) return "Chưa có";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Chưa có";
-  return new Intl.DateTimeFormat("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).format(date);
-}
-
 function getShiftMinutes(shift) {
   return Number.isFinite(Number(shift.workedMinutes))
     ? Number(shift.workedMinutes)
@@ -68,19 +56,6 @@ function formatDuration(minutes) {
   return `${hours} giờ ${remainder} phút`;
 }
 
-function getCountdown(startTimestamp, nowTimestamp) {
-  const remaining = Math.max(0, startTimestamp - nowTimestamp);
-  const seconds = Math.floor(remaining / 1000);
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const restSeconds = seconds % 60;
-  const formattedTime = [hours, minutes, restSeconds]
-    .map((part) => String(part).padStart(2, "0"))
-    .join(":");
-  return days > 0 ? `${days} ngày ${formattedTime}` : formattedTime;
-}
-
 function getShiftState(shift, now) {
   const today = getVietnamDate(now);
   const todayTimestamp = now.getTime();
@@ -93,44 +68,30 @@ function getShiftState(shift, now) {
   const isToday = shift.shiftDate === today;
 
   if (!shift.isApproved) {
-    return { label: "Chờ xác nhận lịch", detail: "Chỉ có thể chấm công sau khi quản lý xác nhận." };
+    return { label: "Chờ xác nhận lịch" };
   }
   if (shift.isCompleted) {
-    return { label: "Đã xác nhận ngày làm", detail: "Ngày công đã được quản lý xác nhận." };
+    return { label: "Đã xác nhận ngày làm" };
   }
   if (shift.checkOutAt) {
-    return { label: "Chờ xác nhận ngày công", detail: "Đã checkout. Quản lý sẽ xác nhận ngày làm." };
+    return { label: "Chờ xác nhận ngày công" };
   }
   if (shift.checkInAt) {
     if (isToday) {
-      return {
-        label: "Đang làm",
-        detail: "Hãy checkout khi kết thúc ca.",
-        canCheckOut: true,
-      };
+      return { label: "Đang làm", canCheckOut: true };
     }
-    return {
-      label: "Đã check-in",
-      detail: "Ca đã qua ngày kết thúc. Vui lòng liên hệ quản lý để xử lý.",
-    };
+    return { label: "Đã check-in" };
   }
   if (shift.shiftDate < today) {
-    return { label: "Ca đã qua", detail: "Ca này chưa có dữ liệu chấm công." };
+    return { label: "Ca đã qua" };
   }
   if (!isToday || todayTimestamp < startTimestamp) {
-    return {
-      label: "Chưa đến giờ",
-      detail: `Check-in mở sau ${shift.startTime} · còn ${getCountdown(startTimestamp, todayTimestamp)}.`,
-    };
+    return { label: "Chưa đến giờ" };
   }
   if (todayTimestamp >= endTimestamp) {
-    return { label: "Ca đã kết thúc", detail: "Không thể check-in sau khi ca kết thúc." };
+    return { label: "Ca đã kết thúc" };
   }
-  return {
-    label: "Đến giờ check-in",
-    detail: "Bạn có thể bắt đầu ca làm.",
-    canCheckIn: true,
-  };
+  return { label: "Đến giờ check-in", canCheckIn: true };
 }
 
 function AttendanceCard({
@@ -142,9 +103,6 @@ function AttendanceCard({
   onApprove,
 }) {
   const state = getShiftState(shift, now);
-  const workedMinutes = getShiftMinutes(shift);
-  const hasPayroll = Boolean(shift.checkOutAt);
-  const earned = getShiftPay(workedMinutes);
   const canShowCheckIn =
     !isAdmin &&
     !shift.checkInAt &&
@@ -152,71 +110,55 @@ function AttendanceCard({
     shift.shiftDate >= getVietnamDate(now) &&
     shift.isApproved &&
     state.label !== "Ca đã kết thúc";
+  const needsApproval = isAdmin && shift.checkOutAt && !shift.isCompleted;
+  const canCheckOut = !isAdmin && state.canCheckOut;
 
   return (
     <article className="attendance-card">
-      <header className="attendance-card-header">
-        <div>
-          <p className="attendance-card-date">{formatShiftDate(shift.shiftDate)}</p>
-          <h3>{shift.startTime}–{shift.endTime}</h3>
-          {isAdmin && <p className="attendance-card-staff">{shift.staffName}</p>}
-        </div>
-        <span className={`attendance-status${shift.isCompleted ? " is-complete" : ""}`}>
-          {state.label}
-        </span>
-      </header>
-
-      <p className="attendance-card-detail">{state.detail}</p>
-
-      <div className="attendance-card-times">
-        <span>Check-in <strong>{formatAttendanceTime(shift.checkInAt)}</strong></span>
-        <span>Check-out <strong>{formatAttendanceTime(shift.checkOutAt)}</strong></span>
-        {hasPayroll && (
-          <span>
-            Thời gian làm <strong>{formatDuration(workedMinutes)}</strong>
-          </span>
-        )}
+      <div className="attendance-card-when">
+        <span className="attendance-card-date">{formatShiftDate(shift.shiftDate)}</span>
+        <strong className="attendance-card-shift-time">
+          {shift.startTime}–{shift.endTime}
+        </strong>
       </div>
-
-      {hasPayroll && (
-        <p className="attendance-card-pay">
-          {shift.isCompleted ? "Lương đã xác nhận" : "Lương dự kiến"}:{" "}
-          <strong>{formatCurrency(earned)}</strong>
-        </p>
+      <strong className="attendance-card-staff">{shift.staffName}</strong>
+      <span className={`attendance-status${shift.isCompleted ? " is-complete" : ""}`}>
+        {state.label}
+      </span>
+      {(needsApproval || canShowCheckIn || canCheckOut) && (
+        <footer className="attendance-card-actions">
+          {needsApproval && (
+            <button
+              className="button"
+              type="button"
+              disabled={saving}
+              onClick={() => onApprove(shift)}
+            >
+              {saving ? "Đang lưu…" : "Xác nhận"}
+            </button>
+          )}
+          {canShowCheckIn && (
+            <button
+              className="button"
+              type="button"
+              disabled={!state.canCheckIn || saving}
+              onClick={() => onAttendance(shift, "check-in")}
+            >
+              Check-in
+            </button>
+          )}
+          {canCheckOut && (
+            <button
+              className="button"
+              type="button"
+              disabled={saving}
+              onClick={() => onAttendance(shift, "check-out")}
+            >
+              Check-out
+            </button>
+          )}
+        </footer>
       )}
-
-      <footer className="attendance-card-actions">
-        {isAdmin && shift.checkOutAt && !shift.isCompleted && (
-          <button
-            className="button"
-            type="button"
-            disabled={saving}
-            onClick={() => onApprove(shift)}
-          >
-            {saving ? "Đang xác nhận…" : "Xác nhận ngày làm"}
-          </button>
-        )}
-        {canShowCheckIn && (
-          <button
-            className="button"
-            type="button"
-            disabled={!state.canCheckIn || saving}
-            onClick={() => onAttendance(shift, "check-in")}
-          >
-            Check-in
-          </button>
-        )}
-        {!isAdmin && state.canCheckOut && (
-          <button
-            className="button"
-            type="button"
-            disabled={saving}
-            onClick={() => onAttendance(shift, "check-out")}
-          >
-            Check-out
-          </button>
-        )}
-      </footer>
     </article>
   );
 }
@@ -341,20 +283,22 @@ export default function StaffPayrollSection({ isAdmin = false }) {
   }
 
   return (
-    <section className="staff-payroll-page" id="bang-cong" data-section-label="Bảng công">
+    <section
+      className="staff-payroll-page"
+      id="bang-cong"
+      data-section-label={isAdmin ? "Bảng công & lương" : "Chấm công của tôi"}
+      aria-labelledby="staff-payroll-title"
+    >
       <header className="staff-payroll-heading">
         <div>
           <p className="eyebrow">{isAdmin ? "QUẢN LÝ NHÂN SỰ" : "CA LÀM CỦA TÔI"}</p>
-          <h1>{isAdmin ? "Theo dõi chấm công" : "Chấm công theo ca"}</h1>
+          <h2 id="staff-payroll-title">{isAdmin ? "Bảng công & lương" : "Chấm công theo ca"}</h2>
           <p>
             {isAdmin
               ? "Xác nhận ngày công sau khi nhân viên checkout."
-              : "Đăng ký ca, chờ quản lý xác nhận lịch rồi check-in và checkout."}
+                : "Theo dõi ca đã được xác nhận và chấm công đúng giờ."}
           </p>
         </div>
-        <Link className="button button-outline" to="/shifts">
-          {isAdmin ? "Duyệt lịch ca" : "Xem lịch và đăng ký ca"}
-        </Link>
       </header>
 
       <div className="staff-payroll-toolbar">
@@ -407,15 +351,17 @@ export default function StaffPayrollSection({ isAdmin = false }) {
         </div>
       )}
 
-      <section className="attendance-list" id="danh-sach-ca-lam" data-section-label="Danh sách ca làm">
+      <section
+        className="attendance-list"
+        id="danh-sach-ca-lam"
+        data-section-label={isAdmin ? "Duyệt ngày công" : "Ca làm của tôi"}
+      >
         <div className="attendance-list-heading">
           <div>
             <h2>{isAdmin ? "Các ca đã đăng ký" : "Ca làm của tôi"}</h2>
-            <p>
-              {isAdmin
-                ? "Những ca đã checkout cần quản lý xác nhận."
-                : "Nút check-in chỉ mở đúng ngày và sau giờ bắt đầu ca."}
-            </p>
+            {!isAdmin && (
+              <p>Nút check-in chỉ mở đúng ngày và sau giờ bắt đầu ca.</p>
+            )}
           </div>
         </div>
         {shiftsLoading && (

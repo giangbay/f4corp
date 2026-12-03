@@ -3,7 +3,11 @@ import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { fetchApi, useApiResource } from "../../api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+<<<<<<< HEAD
 import { useShiftNotifications } from "../../context/ShiftNotificationContext.jsx";
+=======
+import StaffPayrollSection from "./StaffPayrollSection.jsx";
+>>>>>>> c4c489c13e6b05cf4b51d4f3d557220efe712c2a
 
 const SHIFT_OPTIONS = [
   { name: "Sáng", tone: "morning", startTime: "07:00", endTime: "12:00" },
@@ -86,6 +90,7 @@ function StaffScheduleContent({ user }) {
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(user.role === "admin");
   const [historyError, setHistoryError] = useState("");
+  const [activeDayIndex, setActiveDayIndex] = useState(0);
 
   useEffect(() => {
     if (user.role !== "admin") return undefined;
@@ -233,26 +238,35 @@ function StaffScheduleContent({ user }) {
   ).padStart(2, "0")}`;
 
   return (
-    <section className="staff-shifts" id="dang-ky-ca" data-section-label="Đăng ký ca">
+    <section
+      className="staff-shifts"
+      id="dang-ky-ca"
+      data-section-label={user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca"}
+    >
       <div className="shift-container">
         <header className="shift-heading">
           <div className="shift-heading-copy">
             <span className="eyebrow">Lịch làm việc tại Mộc</span>
-            <h1>Đăng ký ca làm</h1>
-            <p>Chọn ca trống trong tuần, mỗi ca tối đa 2 nhân viên.</p>
+            <h1>{user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca làm"}</h1>
+            <p>
+              {user.role === "admin"
+                ? "Duyệt đăng ký ca và theo dõi lịch làm việc trong tuần."
+                : "Chọn ca trống trong tuần, mỗi ca tối đa 2 nhân viên."}
+            </p>
           </div>
           <Link
             className="button button-outline shift-payroll-link"
-            to={user.role === "admin" ? "/admin/payroll" : "/payroll"}
+            to="/shifts#bang-cong"
           >
-            Bảng công <span aria-hidden="true">↗</span>
+            {user.role === "admin" ? "Theo dõi bảng công" : "Xem bảng công"}
+            <span aria-hidden="true">↗</span>
           </Link>
         </header>
 
         <section
           className="shift-board"
           id="lich-ca-trong-tuan"
-          data-section-label="Lịch ca trong tuần"
+          data-section-label={user.role === "admin" ? "Duyệt lịch ca" : "Chọn ca đăng ký"}
           aria-labelledby="shift-board-title"
         >
           <div className="shift-board-heading">
@@ -281,7 +295,27 @@ function StaffScheduleContent({ user }) {
           )}
 
           {!error && (
-            <div className="shift-week-grid" aria-label="Lịch làm việc 7 ngày">
+            <div
+              className="shift-week-grid"
+              role="region"
+              aria-label="Lịch làm việc từ thứ Hai đến Chủ nhật, cuộn ngang để xem từng ngày"
+              tabIndex={0}
+              onScroll={(event) => {
+                const grid = event.currentTarget;
+                const gridLeft = grid.getBoundingClientRect().left;
+                let closestIndex = 0;
+                let closestDistance = Infinity;
+
+                Array.from(grid.children).forEach((day, index) => {
+                  const distance = Math.abs(day.getBoundingClientRect().left - gridLeft);
+                  if (distance < closestDistance) {
+                    closestIndex = index;
+                    closestDistance = distance;
+                  }
+                });
+                setActiveDayIndex(closestIndex);
+              }}
+            >
               {scheduleDates.map((date) => {
                 const dateKey = formatDateKey(date);
                 const dayShifts = visibleShifts.filter((shift) => shift.shiftDate === dateKey);
@@ -448,6 +482,22 @@ function StaffScheduleContent({ user }) {
               })}
             </div>
           )}
+          {!error && !loading && (
+            <div className="shift-swipe-hint">
+              <span aria-live="polite" aria-atomic="true">
+                Ngày {activeDayIndex + 1}/7 · Vuốt để chuyển từng ngày
+              </span>
+              <span className="shift-swipe-progress" aria-hidden="true">
+                {scheduleDates.map((date, index) => (
+                  <span
+                    className={index === activeDayIndex ? "is-active" : ""}
+                    key={formatDateKey(date)}
+                  />
+                ))}
+              </span>
+              <span aria-hidden="true">← · →</span>
+            </div>
+          )}
         </section>
 
         {user.role === "admin" && (
@@ -496,6 +546,7 @@ function StaffScheduleContent({ user }) {
             )}
           </section>
         )}
+        <StaffPayrollSection isAdmin={user.role === "admin"} />
       </div>
     </section>
   );

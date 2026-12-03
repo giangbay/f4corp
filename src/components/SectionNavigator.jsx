@@ -14,6 +14,8 @@ export default function SectionNavigator() {
       setSections([]);
       return undefined;
     }
+    main.classList.toggle("is-home-page", pathname === "/");
+
     const updateSections = () => {
       const sectionItems = Array.from(main.querySelectorAll("section[id]"))
         .map((section) => ({

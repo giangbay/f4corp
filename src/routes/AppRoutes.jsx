@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import AdminAccountsPage from "../pages/admin/AdminAccountsPage.jsx";
 import AdminAnalyticsPage from "../pages/admin/AdminAnalyticsPage.jsx";
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage.jsx";
@@ -66,7 +66,7 @@ export default function AppRoutes() {
         <Route path="health" element={<AdminHealthPage />} />
         <Route path="seo" element={<AdminSeoPage />} />
         <Route path="analytics" element={<AdminAnalyticsPage />} />
-        <Route path="payroll" element={<StaffPayrollPage />} />
+        <Route path="payroll" element={<Navigate to="/shifts#bang-cong" replace />} />
         <Route path="staff" element={<AdminStaffPage />} />
         <Route path="accounts" element={<AdminAccountsPage />} />
       </Route>

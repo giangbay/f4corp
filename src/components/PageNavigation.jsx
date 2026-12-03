@@ -17,9 +17,13 @@ const NAV_LINKS = {
     matches: ["/reset-password"],
   },
   community: { to: "/chat", label: "Cộng đồng", icon: "community" },
-  shifts: { to: "/shifts", label: "Đăng ký ca", icon: "calendar" },
+  shifts: { to: "/shifts", label: "Đăng ký ca", icon: "calendar", end: true },
   orders: { to: "/orders", label: "Đơn hàng", icon: "orders" },
-  payroll: { to: "/payroll", label: "Bảng công", icon: "payroll" },
+  payroll: {
+    to: "/shifts#bang-cong",
+    label: "Theo dõi bảng công",
+    icon: "payroll",
+  },
   admin: { to: "/admin", label: "Tổng quan", icon: "home", end: true },
   adminOrders: {
     to: "/admin/orders",
@@ -28,12 +32,6 @@ const NAV_LINKS = {
     matches: ["/orders"],
   },
   revenue: { to: "/admin/revenue", label: "Doanh thu", icon: "revenue" },
-  adminPayroll: {
-    to: "/admin/payroll",
-    label: "Bảng công",
-    icon: "payroll",
-    matches: ["/payroll"],
-  },
   adminMenu: { to: "/admin/menu", label: "Sản phẩm", icon: "menu" },
   staff: { to: "/admin/staff", label: "Nhân viên", icon: "staff" },
   accounts: { to: "/admin/accounts", label: "Tài khoản", icon: "account" },
@@ -54,13 +52,20 @@ const NAVIGATION_GROUPS = {
     "Về Mộc": ["blog", "story", "space"],
   },
   staff: {
-    "Công việc": ["shifts", "orders", "payroll"],
+    "Đăng ký": ["shifts"],
+    "Theo dõi": ["payroll"],
+    "Công việc": ["orders"],
     "Cộng đồng": ["community"],
     "Website": ["home", "menu"],
   },
   admin: {
-    "Vận hành": ["admin", "adminOrders", "revenue", "shifts", "adminPayroll"],
-    "Quản trị": ["adminMenu", "staff", "accounts", "analytics", "health", "seo"],
+    "Điều hành": [
+      "admin",
+      "adminOrders",
+      ["shifts", { label: "Duyệt lịch ca", end: true }],
+    ],
+    "Theo dõi": ["revenue", "payroll", "analytics", "health"],
+    "Quản trị": ["adminMenu", "staff", "accounts", "seo"],
     "Website": [["home", { label: "Xem website", icon: "visit" }]],
   },
 };
@@ -116,21 +121,36 @@ function PageNavIcon({ name }) {
   );
 }
 
-function isCurrentLink(link, pathname) {
+function isCurrentLink(link, pathname, hash) {
+  const [linkPath, linkHash] = link.to.split("#");
+  if (linkHash) return pathname === linkPath && hash === `#${linkHash}`;
+  if (link.end) return pathname === linkPath && !hash;
   if (link.matches?.includes(pathname)) return true;
-  if (link.end) return pathname === link.to;
-  return pathname === link.to || pathname.startsWith(`${link.to}/`);
+  return pathname === linkPath || pathname.startsWith(`${linkPath}/`);
 }
 
-function PageNavLink({ link, pathname, onNavigate }) {
+function closeOtherPageNavGroups(event) {
+  const currentGroup = event.currentTarget;
+  if (!currentGroup.open) return;
+
+  Array.from(currentGroup.parentElement?.children ?? [])
+    .filter(
+      (group) =>
+        group !== currentGroup &&
+        group.matches("details.page-nav-group[open]"),
+    )
+    .forEach((group) => {
+      group.open = false;
+    });
+}
+
+function PageNavLink({ link, pathname, hash, onNavigate }) {
   return (
     <NavLink
-      className={({ isActive }) =>
-        `page-nav-link${isActive || isCurrentLink(link, pathname) ? " active" : ""}`
-      }
+      className={() => `page-nav-link${isCurrentLink(link, pathname, hash) ? " active" : ""}`}
       to={link.to}
       end={link.end}
-      aria-current={isCurrentLink(link, pathname) ? "page" : undefined}
+      aria-current={isCurrentLink(link, pathname, hash) ? "page" : undefined}
       onClick={onNavigate}
     >
       <PageNavIcon name={link.icon} />
@@ -142,6 +162,7 @@ function PageNavLink({ link, pathname, onNavigate }) {
 function PageNavGroups({
   links,
   pathname,
+  hash,
   onNavigate,
   className = "",
   isSidebarLayout = false,
@@ -155,11 +176,12 @@ function PageNavGroups({
   }, []);
 
   return groups.map((group) => {
-    const isCurrent = group.links.some((link) => isCurrentLink(link, pathname));
+    const isCurrent = group.links.some((link) => isCurrentLink(link, pathname, hash));
     return (
       <details
         className={`page-nav-group${isSidebarLayout ? " is-sidebar-group" : ""} ${className}`}
         key={group.title}
+        onToggle={closeOtherPageNavGroups}
       >
         <summary className={`page-nav-group-toggle${isCurrent ? " is-current-context" : ""}`}>
           <span>{group.title}</span>
@@ -171,6 +193,7 @@ function PageNavGroups({
               key={link.to}
               link={link}
               pathname={pathname}
+              hash={hash}
               onNavigate={onNavigate}
             />
           ))}
@@ -181,7 +204,7 @@ function PageNavGroups({
 }
 
 export default function PageNavigation({ isMobileMenuOpen, setIsMobileMenuOpen }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const { user } = useAuth();
   const isSidebarLayout = user?.role === "staff" || user?.role === "admin";
   const mobileNavigationRef = useRef(null);
@@ -259,6 +282,7 @@ export default function PageNavigation({ isMobileMenuOpen, setIsMobileMenuOpen }
           <PageNavGroups
             links={allLinks}
             pathname={pathname}
+            hash={hash}
             onNavigate={isSidebarLayout ? undefined : closeDesktopGroups}
             isSidebarLayout={isSidebarLayout}
           />
@@ -275,6 +299,7 @@ export default function PageNavigation({ isMobileMenuOpen, setIsMobileMenuOpen }
           <PageNavGroups
             links={allLinks}
             pathname={pathname}
+            hash={hash}
             className="is-mobile-group"
             onNavigate={closeMobileGroups}
           />
