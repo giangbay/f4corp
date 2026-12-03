@@ -1410,8 +1410,11 @@ app.patch(
     }
 
     const shift = await one(`
-      SELECT id, user_id AS userId, is_approved AS isApproved,
-        check_in_at AS checkInAt, check_out_at AS checkOutAt,
+      SELECT staff_shifts.id AS id,
+        staff_shifts.user_id AS userId,
+        staff_shifts.is_approved AS isApproved,
+        staff_shifts.check_in_at AS checkInAt,
+        staff_shifts.check_out_at AS checkOutAt,
         users.name AS staffName,
         DATE_FORMAT(shift_date, '%Y-%m-%d') AS shiftDate,
         TIME_FORMAT(start_time, '%H:%i') AS startTime,
@@ -1453,7 +1456,25 @@ app.patch(
         return;
       }
 
-      await connection.execute(`
+      await connection.commit();
+      transactionStarted = false;
+    } catch (error) {
+      if (transactionStarted) await connection.rollback();
+      console.error("Staff shift approval transaction failed", {
+        shiftId,
+        userId: request.user.id,
+        code: error.code,
+        errno: error.errno,
+        sqlMessage: error.sqlMessage,
+        message: error.message,
+      });
+      throw error;
+    } finally {
+      connection.release();
+    }
+
+    try {
+      await execute(`
         INSERT INTO staff_shift_history
           (shift_id, actor_name, staff_name, action, shift_date, start_time, end_time)
         VALUES (?, ?, ?, 'approved', ?, ?, ?)
@@ -1465,13 +1486,15 @@ app.patch(
         shift.startTime,
         shift.endTime,
       ]);
-      await connection.commit();
-      transactionStarted = false;
-    } catch (error) {
-      if (transactionStarted) await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
+    } catch (historyError) {
+      console.error("Staff shift approval history failed", {
+        shiftId,
+        userId: request.user.id,
+        code: historyError.code,
+        errno: historyError.errno,
+        sqlMessage: historyError.sqlMessage,
+        message: historyError.message,
+      });
     }
 
     io.emit("staff-shift:approval-updated", { id: shiftId, isApproved: true });

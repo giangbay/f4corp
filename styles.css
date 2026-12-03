@@ -8139,7 +8139,7 @@ img {
 }
 
 .staff-shifts .shift-week-grid {
-  --shift-day-card-width: min(820px, calc(100vw - 460px));
+  --shift-day-card-width: clamp(280px, calc((100vw - 300px) / 3), 380px);
 
   flex: 1 1 auto;
   min-height: 0;
@@ -8313,8 +8313,20 @@ img {
 }
 
 .staff-shifts .shift-week-day .shift-approval-badge {
-  padding: 2px 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 6px;
+  border-radius: 5px;
   font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  overflow-wrap: normal;
+  white-space: normal;
+}
+
+.staff-shifts .shift-week-day .shift-approval-badge.is-approved {
+  background: #e8eee7;
+  color: var(--green);
 }
 
 .staff-shifts .shift-week-day .shift-slot-action {
@@ -8550,7 +8562,6 @@ img {
   }
 }
 
-<<<<<<< HEAD
 .shift-notifications {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
@@ -8586,7 +8597,8 @@ img {
   cursor: pointer;
   font-size: 20px;
   line-height: 1;
-=======
+}
+
 .site-footer {
   border-top: 1px solid rgb(207 177 138 / 45%);
   background:
@@ -8782,5 +8794,4 @@ img {
   .footer-brand-block {
     padding: 16px;
   }
->>>>>>> c4c489c13e6b05cf4b51d4f3d557220efe712c2a
 }

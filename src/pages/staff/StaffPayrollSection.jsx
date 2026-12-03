@@ -56,6 +56,14 @@ function formatDuration(minutes) {
   return `${hours} giờ ${remainder} phút`;
 }
 
+function formatAttendanceCountdown(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
+}
+
 function getShiftState(shift, now) {
   const today = getVietnamDate(now);
   const todayTimestamp = now.getTime();
@@ -86,7 +94,10 @@ function getShiftState(shift, now) {
     return { label: "Ca đã qua" };
   }
   if (!isToday || todayTimestamp < startTimestamp) {
-    return { label: "Chưa đến giờ" };
+    if (!isToday) return { label: "Đang chờ · Check-in sau" };
+    return {
+      label: `Đang chờ · Check-in sau ${formatAttendanceCountdown(startTimestamp - todayTimestamp)}`,
+    };
   }
   if (todayTimestamp >= endTimestamp) {
     return { label: "Ca đã kết thúc" };

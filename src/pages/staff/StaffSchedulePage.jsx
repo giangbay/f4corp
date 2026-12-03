@@ -3,11 +3,8 @@ import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import { fetchApi, useApiResource } from "../../api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
-<<<<<<< HEAD
 import { useShiftNotifications } from "../../context/ShiftNotificationContext.jsx";
-=======
 import StaffPayrollSection from "./StaffPayrollSection.jsx";
->>>>>>> c4c489c13e6b05cf4b51d4f3d557220efe712c2a
 
 const SHIFT_OPTIONS = [
   { name: "Sáng", tone: "morning", startTime: "07:00", endTime: "12:00" },
@@ -20,6 +17,31 @@ const HISTORY_ACTIONS = {
   cancelled: "Hủy ca",
   approved: "Xác nhận ca",
 };
+
+const VIETNAM_OFFSET = "+07:00";
+
+function formatCountdown(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
+}
+
+function getApprovalStatus(shift, now) {
+  if (!shift.isApproved) return "Chờ duyệt";
+  if (shift.checkInAt) return "Đã check-in";
+
+  const startTime = new Date(`${shift.shiftDate}T${shift.startTime}:00${VIETNAM_OFFSET}`).getTime();
+  const endTime = new Date(`${shift.shiftDate}T${shift.endTime}:00${VIETNAM_OFFSET}`).getTime();
+  const nowTime = now.getTime();
+
+  if (nowTime >= endTime) return "Đã xác nhận · Ca đã kết thúc";
+  if (nowTime < startTime) {
+    return `Đang chờ · Check-in sau ${formatCountdown(startTime - nowTime)}`;
+  }
+  return "Đã xác nhận · Sẵn sàng check-in";
+}
 
 function formatDateKey(date) {
   const year = date.getFullYear();
@@ -91,6 +113,12 @@ function StaffScheduleContent({ user }) {
   const [historyLoading, setHistoryLoading] = useState(user.role === "admin");
   const [historyError, setHistoryError] = useState("");
   const [activeDayIndex, setActiveDayIndex] = useState(0);
+  const [liveNow, setLiveNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setLiveNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (user.role !== "admin") return undefined;
@@ -195,8 +223,20 @@ function StaffScheduleContent({ user }) {
   }
 
   async function approveShift(shift) {
+    if (shift.checkInAt || shift.checkOutAt) {
+      setSubmitError("Không thể xác nhận ca sau khi đã có dữ liệu chấm công.");
+      return;
+    }
+
     setSubmitError("");
     setApprovingShiftId(String(shift.id));
+    setShifts((existing) =>
+      existing.map((item) =>
+        String(item.id) === String(shift.id)
+          ? { ...item, isApproved: true }
+          : item,
+      ),
+    );
     try {
       const approval = await fetchApi(`/staff-shifts/${shift.id}/approval`, {
         method: "PATCH",
@@ -211,6 +251,13 @@ function StaffScheduleContent({ user }) {
       );
       notify(`Đã xác nhận ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate} của ${shift.staffName}.`);
     } catch (requestError) {
+      setShifts((existing) =>
+        existing.map((item) =>
+          String(item.id) === String(shift.id)
+            ? { ...item, isApproved: false }
+            : item,
+        ),
+      );
       setSubmitError(requestError.message);
     } finally {
       setApprovingShiftId("");
@@ -374,14 +421,18 @@ function StaffScheduleContent({ user }) {
                                   <div className="shift-slot-person" key={registeredShift.id}>
                                     <strong>{registeredShift.staffName}</strong>
                                     <span className={`shift-approval-badge${registeredShift.isApproved ? " is-approved" : ""}`}>
-                                      {registeredShift.isApproved ? "Đã xác nhận" : "Chờ duyệt"}
+                                      {getApprovalStatus(registeredShift, liveNow)}
                                     </span>
                                     {registeredShift.note && <span>{registeredShift.note}</span>}
-                                    {user.role === "admin" && !registeredShift.isApproved && (
+                                    {user.role === "admin" &&
+                                      !registeredShift.isApproved &&
+                                      !registeredShift.checkInAt &&
+                                      !registeredShift.checkOutAt && (
                                       <button
                                         className="shift-approve-button"
                                         type="button"
                                         disabled={approvingShiftId === String(registeredShift.id)}
+                                        aria-label={`Xác nhận ca của ${registeredShift.staffName}`}
                                         onClick={() => approveShift(registeredShift)}
                                       >
                                         {approvingShiftId === String(registeredShift.id)
