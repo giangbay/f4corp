@@ -15,7 +15,9 @@ function getVietnamDateTime(date = new Date()) {
     minute: "2-digit",
     second: "2-digit",
     hourCycle: "h23",
-  }).format(date).replace(" ", "T");
+  })
+    .format(date)
+    .replace(" ", "T");
 }
 
 function getVietnamDate(date = new Date()) {
@@ -47,7 +49,9 @@ function getShiftMinutes(shift) {
 function getShiftPay(minutes) {
   const standardMinutes = Math.min(minutes, STANDARD_SHIFT_MINUTES);
   const overtimeMinutes = Math.max(0, minutes - STANDARD_SHIFT_MINUTES);
-  return Math.round((standardMinutes / 60) * 20000 + (overtimeMinutes / 60) * 30000);
+  return Math.round(
+    (standardMinutes / 60) * 20000 + (overtimeMinutes / 60) * 30000,
+  );
 }
 
 function formatDuration(minutes) {
@@ -61,7 +65,9 @@ function formatAttendanceCountdown(milliseconds) {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
+  return [hours, minutes, seconds]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
 }
 
 function getShiftState(shift, now) {
@@ -127,13 +133,17 @@ function AttendanceCard({
   return (
     <article className="attendance-card">
       <div className="attendance-card-when">
-        <span className="attendance-card-date">{formatShiftDate(shift.shiftDate)}</span>
+        <span className="attendance-card-date">
+          {formatShiftDate(shift.shiftDate)}
+        </span>
         <strong className="attendance-card-shift-time">
           {shift.startTime}–{shift.endTime}
         </strong>
       </div>
       <strong className="attendance-card-staff">{shift.staffName}</strong>
-      <span className={`attendance-status${shift.isCompleted ? " is-complete" : ""}`}>
+      <span
+        className={`attendance-status${shift.isCompleted ? " is-complete" : ""}`}
+      >
         {state.label}
       </span>
       {(needsApproval || canShowCheckIn || canCheckOut) && (
@@ -211,9 +221,10 @@ export default function StaffPayrollSection({ isAdmin = false }) {
     };
   }, [setShifts]);
 
-  const visibleShifts = [...shifts].sort((first, second) =>
-    second.shiftDate.localeCompare(first.shiftDate) ||
-    second.startTime.localeCompare(first.startTime),
+  const visibleShifts = [...shifts].sort(
+    (first, second) =>
+      second.shiftDate.localeCompare(first.shiftDate) ||
+      second.startTime.localeCompare(first.startTime),
   );
   const payrollSummary = useMemo(() => {
     if (!isAdmin) return [];
@@ -245,8 +256,7 @@ export default function StaffPayrollSection({ isAdmin = false }) {
     0,
   );
   const totalPay = completedShifts.reduce(
-    (total, shift) =>
-      total + getShiftPay(getShiftMinutes(shift)),
+    (total, shift) => total + getShiftPay(getShiftMinutes(shift)),
     0,
   );
 
@@ -254,9 +264,12 @@ export default function StaffPayrollSection({ isAdmin = false }) {
     setActionError("");
     setSavingShiftId(String(shift.id));
     try {
-      const updatedShift = await fetchApi(`/staff-shifts/${shift.id}/${action}`, {
-        method: "POST",
-      });
+      const updatedShift = await fetchApi(
+        `/staff-shifts/${shift.id}/${action}`,
+        {
+          method: "POST",
+        },
+      );
       setShifts((existing) =>
         existing.map((item) =>
           String(item.id) === String(updatedShift.id)
@@ -302,12 +315,16 @@ export default function StaffPayrollSection({ isAdmin = false }) {
     >
       <header className="staff-payroll-heading">
         <div>
-          <p className="eyebrow">{isAdmin ? "QUẢN LÝ NHÂN SỰ" : "CA LÀM CỦA TÔI"}</p>
-          <h2 id="staff-payroll-title">{isAdmin ? "Bảng công & lương" : "Chấm công theo ca"}</h2>
+          <p className="eyebrow">
+            {isAdmin ? "QUẢN LÝ NHÂN SỰ" : "CA LÀM CỦA TÔI"}
+          </p>
+          <h2 id="staff-payroll-title">
+            {isAdmin ? "Bảng công & lương" : "Chấm công theo ca"}
+          </h2>
           <p>
             {isAdmin
               ? "Xác nhận ngày công sau khi nhân viên checkout."
-                : "Theo dõi ca đã được xác nhận và chấm công đúng giờ."}
+              : "Theo dõi ca đã được xác nhận và chấm công đúng giờ."}
           </p>
         </div>
       </header>

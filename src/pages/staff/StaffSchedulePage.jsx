@@ -25,15 +25,21 @@ function formatCountdown(milliseconds) {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
+  return [hours, minutes, seconds]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
 }
 
 function getApprovalStatus(shift, now) {
   if (!shift.isApproved) return "Chờ duyệt";
   if (shift.checkInAt) return "Đã check-in";
 
-  const startTime = new Date(`${shift.shiftDate}T${shift.startTime}:00${VIETNAM_OFFSET}`).getTime();
-  const endTime = new Date(`${shift.shiftDate}T${shift.endTime}:00${VIETNAM_OFFSET}`).getTime();
+  const startTime = new Date(
+    `${shift.shiftDate}T${shift.startTime}:00${VIETNAM_OFFSET}`,
+  ).getTime();
+  const endTime = new Date(
+    `${shift.shiftDate}T${shift.endTime}:00${VIETNAM_OFFSET}`,
+  ).getTime();
   const nowTime = now.getTime();
 
   if (nowTime >= endTime) return "Đã xác nhận · Ca đã kết thúc";
@@ -126,7 +132,8 @@ function StaffScheduleContent({ user }) {
     fetchApi("/admin/staff-shift-history", { signal: controller.signal })
       .then(setHistory)
       .catch((requestError) => {
-        if (requestError.name !== "AbortError") setHistoryError(requestError.message);
+        if (requestError.name !== "AbortError")
+          setHistoryError(requestError.message);
       })
       .finally(() => {
         if (!controller.signal.aborted) setHistoryLoading(false);
@@ -141,7 +148,10 @@ function StaffScheduleContent({ user }) {
       setRealtimeError("Không thể kết nối cập nhật lịch trực tiếp.");
     });
     socket.on("staff-shift:created", (shift) => {
-      setShifts((existing) => [shift, ...existing.filter((item) => item.id !== shift.id)]);
+      setShifts((existing) => [
+        shift,
+        ...existing.filter((item) => item.id !== shift.id),
+      ]);
     });
     socket.on("staff-shift:deleted", ({ id }) => {
       setShifts((existing) =>
@@ -188,10 +198,15 @@ function StaffScheduleContent({ user }) {
           note: note.trim(),
         }),
       });
-      setShifts((existing) => [shift, ...existing.filter((item) => item.id !== shift.id)]);
+      setShifts((existing) => [
+        shift,
+        ...existing.filter((item) => item.id !== shift.id),
+      ]);
       setActiveRegistrationSlot("");
       setRegistrationNote("");
-      notify(`Đã gửi đăng ký ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate}.`);
+      notify(
+        `Đã gửi đăng ký ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate}.`,
+      );
     } catch (requestError) {
       setSubmitError(requestError.message);
     } finally {
@@ -249,7 +264,9 @@ function StaffScheduleContent({ user }) {
             : item,
         ),
       );
-      notify(`Đã xác nhận ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate} của ${shift.staffName}.`);
+      notify(
+        `Đã xác nhận ca ${shift.startTime}–${shift.endTime} ngày ${shift.shiftDate} của ${shift.staffName}.`,
+      );
     } catch (requestError) {
       setShifts((existing) =>
         existing.map((item) =>
@@ -264,9 +281,10 @@ function StaffScheduleContent({ user }) {
     }
   }
 
-  const visibleShifts = [...shifts].sort((first, second) =>
-    first.shiftDate.localeCompare(second.shiftDate) ||
-    first.startTime.localeCompare(second.startTime),
+  const visibleShifts = [...shifts].sort(
+    (first, second) =>
+      first.shiftDate.localeCompare(second.shiftDate) ||
+      first.startTime.localeCompare(second.startTime),
   );
   const today = new Date();
   const todayKey = formatDateKey(today);
@@ -275,7 +293,8 @@ function StaffScheduleContent({ user }) {
   const registrationEndKey = formatDateKey(scheduleDates[6]);
   const registrationWindowShifts = visibleShifts.filter(
     (shift) =>
-      shift.shiftDate >= registrationStartKey && shift.shiftDate <= registrationEndKey,
+      shift.shiftDate >= registrationStartKey &&
+      shift.shiftDate <= registrationEndKey,
   );
   const pendingApprovals = registrationWindowShifts.filter(
     (shift) => !shift.isApproved,
@@ -288,13 +307,17 @@ function StaffScheduleContent({ user }) {
     <section
       className="staff-shifts"
       id="dang-ky-ca"
-      data-section-label={user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca"}
+      data-section-label={
+        user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca"
+      }
     >
       <div className="shift-container">
         <header className="shift-heading">
           <div className="shift-heading-copy">
             <span className="eyebrow">Lịch làm việc tại Mộc</span>
-            <h1>{user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca làm"}</h1>
+            <h1>
+              {user.role === "admin" ? "Quản lý lịch ca" : "Đăng ký ca làm"}
+            </h1>
             <p>
               {user.role === "admin"
                 ? "Duyệt đăng ký ca và theo dõi lịch làm việc trong tuần."
@@ -313,32 +336,48 @@ function StaffScheduleContent({ user }) {
         <section
           className="shift-board"
           id="lich-ca-trong-tuan"
-          data-section-label={user.role === "admin" ? "Duyệt lịch ca" : "Chọn ca đăng ký"}
+          data-section-label={
+            user.role === "admin" ? "Duyệt lịch ca" : "Chọn ca đăng ký"
+          }
           aria-labelledby="shift-board-title"
         >
           <div className="shift-board-heading">
             <h2 id="shift-board-title">Lịch trong tuần</h2>
             <span className="shift-week-range">
-              {formatDayMonth(scheduleDates[0])} – {formatDayMonth(scheduleDates[6])}
+              {formatDayMonth(scheduleDates[0])} –{" "}
+              {formatDayMonth(scheduleDates[6])}
             </span>
           </div>
           <div className="shift-week-summary" aria-label="Tóm tắt lịch tuần">
-            <span><strong>7</strong> ngày</span>
+            <span>
+              <strong>7</strong> ngày
+            </span>
             <span>Ca làm 07:00–22:00</span>
-            <span><strong>{registrationWindowShifts.length}</strong> lượt đăng ký</span>
-            {user.role === "admin" && pendingApprovals > 0 &&
+            <span>
+              <strong>{registrationWindowShifts.length}</strong> lượt đăng ký
+            </span>
+            {user.role === "admin" && pendingApprovals > 0 && (
               <span className="shift-pending-summary">
                 <strong>{pendingApprovals}</strong> ca chờ duyệt
-              </span>}
+              </span>
+            )}
           </div>
 
           {submitError && (
-            <p className="form-message form-message-error" role="alert">{submitError}</p>
+            <p className="form-message form-message-error" role="alert">
+              {submitError}
+            </p>
           )}
           {loading && <p className="resource-message">Đang tải lịch…</p>}
-          {error && <p className="form-message form-message-error" role="alert">{error}</p>}
+          {error && (
+            <p className="form-message form-message-error" role="alert">
+              {error}
+            </p>
+          )}
           {realtimeError && (
-            <p className="form-message form-message-error" role="alert">{realtimeError}</p>
+            <p className="form-message form-message-error" role="alert">
+              {realtimeError}
+            </p>
           )}
 
           {!error && (
@@ -354,7 +393,9 @@ function StaffScheduleContent({ user }) {
                 let closestDistance = Infinity;
 
                 Array.from(grid.children).forEach((day, index) => {
-                  const distance = Math.abs(day.getBoundingClientRect().left - gridLeft);
+                  const distance = Math.abs(
+                    day.getBoundingClientRect().left - gridLeft,
+                  );
                   if (distance < closestDistance) {
                     closestIndex = index;
                     closestDistance = distance;
@@ -365,14 +406,18 @@ function StaffScheduleContent({ user }) {
             >
               {scheduleDates.map((date) => {
                 const dateKey = formatDateKey(date);
-                const dayShifts = visibleShifts.filter((shift) => shift.shiftDate === dateKey);
+                const dayShifts = visibleShifts.filter(
+                  (shift) => shift.shiftDate === dateKey,
+                );
                 return (
                   <article
                     className={`shift-week-day${dateKey === todayKey ? " is-today" : ""}${dateKey < todayKey ? " is-past" : ""}`}
                     key={dateKey}
                   >
                     <header className="shift-week-day-heading">
-                      <span>{dateKey === todayKey ? "Hôm nay" : formatWeekday(date)}</span>
+                      <span>
+                        {dateKey === todayKey ? "Hôm nay" : formatWeekday(date)}
+                      </span>
                       <strong>{formatDayMonth(date)}</strong>
                     </header>
                     <div className="shift-week-day-slots">
@@ -388,13 +433,16 @@ function StaffScheduleContent({ user }) {
                         const isFull = slotShifts.length >= 2;
                         const isPastShift =
                           dateKey < todayKey ||
-                          (dateKey === todayKey && todayTime >= shiftOption.endTime);
+                          (dateKey === todayKey &&
+                            todayTime >= shiftOption.endTime);
                         const isStartedShift =
                           dateKey < todayKey ||
-                          (dateKey === todayKey && todayTime >= shiftOption.startTime);
+                          (dateKey === todayKey &&
+                            todayTime >= shiftOption.startTime);
                         const slotKey = `${dateKey}:${shiftOption.startTime}`;
                         const noteInputId = `shift-note-${dateKey}-${shiftOption.startTime.replace(":", "")}`;
-                        const isRegistering = activeRegistrationSlot === slotKey;
+                        const isRegistering =
+                          activeRegistrationSlot === slotKey;
 
                         return (
                           <article
@@ -403,7 +451,9 @@ function StaffScheduleContent({ user }) {
                           >
                             <div className="shift-slot-time">
                               <span>{shiftOption.name}</span>
-                              <time dateTime={`${shiftOption.startTime}/${shiftOption.endTime}`}>
+                              <time
+                                dateTime={`${shiftOption.startTime}/${shiftOption.endTime}`}
+                              >
                                 {shiftOption.startTime}–{shiftOption.endTime}
                               </time>
                             </div>
@@ -416,38 +466,61 @@ function StaffScheduleContent({ user }) {
                                   (user.role === "admin" ||
                                     (user.role === "staff" &&
                                       !isStartedShift &&
-                                      String(registeredShift.userId) === String(user.id)));
+                                      String(registeredShift.userId) ===
+                                        String(user.id)));
                                 return (
-                                  <div className="shift-slot-person" key={registeredShift.id}>
+                                  <div
+                                    className="shift-slot-person"
+                                    key={registeredShift.id}
+                                  >
                                     <strong>{registeredShift.staffName}</strong>
-                                    <span className={`shift-approval-badge${registeredShift.isApproved ? " is-approved" : ""}`}>
-                                      {getApprovalStatus(registeredShift, liveNow)}
+                                    <span
+                                      className={`shift-approval-badge${registeredShift.isApproved ? " is-approved" : ""}`}
+                                    >
+                                      {getApprovalStatus(
+                                        registeredShift,
+                                        liveNow,
+                                      )}
                                     </span>
-                                    {registeredShift.note && <span>{registeredShift.note}</span>}
+                                    {registeredShift.note && (
+                                      <span>{registeredShift.note}</span>
+                                    )}
                                     {user.role === "admin" &&
                                       !registeredShift.isApproved &&
                                       !registeredShift.checkInAt &&
                                       !registeredShift.checkOutAt && (
-                                      <button
-                                        className="shift-approve-button"
-                                        type="button"
-                                        disabled={approvingShiftId === String(registeredShift.id)}
-                                        aria-label={`Xác nhận ca của ${registeredShift.staffName}`}
-                                        onClick={() => approveShift(registeredShift)}
-                                      >
-                                        {approvingShiftId === String(registeredShift.id)
-                                          ? "Đang duyệt…"
-                                          : "Xác nhận"}
-                                      </button>
-                                    )}
+                                        <button
+                                          className="shift-approve-button"
+                                          type="button"
+                                          disabled={
+                                            approvingShiftId ===
+                                            String(registeredShift.id)
+                                          }
+                                          aria-label={`Xác nhận ca của ${registeredShift.staffName}`}
+                                          onClick={() =>
+                                            approveShift(registeredShift)
+                                          }
+                                        >
+                                          {approvingShiftId ===
+                                          String(registeredShift.id)
+                                            ? "Đang duyệt…"
+                                            : "Xác nhận"}
+                                        </button>
+                                      )}
                                     {canCancel && (
                                       <button
                                         className="shift-cancel-button"
                                         type="button"
-                                        disabled={cancellingShiftId === String(registeredShift.id)}
-                                        onClick={() => cancelShift(registeredShift)}
+                                        disabled={
+                                          cancellingShiftId ===
+                                          String(registeredShift.id)
+                                        }
+                                        onClick={() =>
+                                          cancelShift(registeredShift)
+                                        }
                                       >
-                                        {cancellingShiftId === String(registeredShift.id)
+                                        {cancellingShiftId ===
+                                        String(registeredShift.id)
                                           ? "Đang hủy…"
                                           : "Hủy ca"}
                                       </button>
@@ -463,7 +536,10 @@ function StaffScheduleContent({ user }) {
                                   className="shift-register-button"
                                   type="button"
                                   disabled={
-                                    loading || isPastShift || isFull || alreadyRegistered ||
+                                    loading ||
+                                    isPastShift ||
+                                    isFull ||
+                                    alreadyRegistered ||
                                     submittingSlot === slotKey
                                   }
                                   onClick={() => {
@@ -490,7 +566,9 @@ function StaffScheduleContent({ user }) {
                                 <textarea
                                   id={noteInputId}
                                   value={registrationNote}
-                                  onChange={(event) => setRegistrationNote(event.target.value)}
+                                  onChange={(event) =>
+                                    setRegistrationNote(event.target.value)
+                                  }
                                   maxLength={300}
                                   rows={2}
                                 />
@@ -499,11 +577,18 @@ function StaffScheduleContent({ user }) {
                                     className="shift-register-button"
                                     type="button"
                                     disabled={
-                                      loading || isPastShift || isFull || alreadyRegistered ||
+                                      loading ||
+                                      isPastShift ||
+                                      isFull ||
+                                      alreadyRegistered ||
                                       submittingSlot === slotKey
                                     }
                                     onClick={() =>
-                                      registerShift(dateKey, shiftOption, registrationNote)
+                                      registerShift(
+                                        dateKey,
+                                        shiftOption,
+                                        registrationNote,
+                                      )
                                     }
                                   >
                                     {submittingSlot === slotKey
@@ -566,9 +651,13 @@ function StaffScheduleContent({ user }) {
               <span>{history.length} hoạt động gần đây</span>
             </header>
             {historyError && (
-              <p className="form-message form-message-error" role="alert">{historyError}</p>
+              <p className="form-message form-message-error" role="alert">
+                {historyError}
+              </p>
             )}
-            {historyLoading && <p className="resource-message">Đang tải lịch sử…</p>}
+            {historyLoading && (
+              <p className="resource-message">Đang tải lịch sử…</p>
+            )}
             {!historyLoading && !historyError && history.length === 0 && (
               <p className="resource-message">Chưa có hoạt động đăng ký ca.</p>
             )}
@@ -577,17 +666,24 @@ function StaffScheduleContent({ user }) {
                 <table className="shift-history-table">
                   <thead>
                     <tr>
-                      <th>Thời điểm</th><th>Hoạt động</th><th>Nhân viên</th>
-                      <th>Ca làm</th><th>Thực hiện bởi</th>
+                      <th>Thời điểm</th>
+                      <th>Hoạt động</th>
+                      <th>Nhân viên</th>
+                      <th>Ca làm</th>
+                      <th>Thực hiện bởi</th>
                     </tr>
                   </thead>
                   <tbody>
                     {history.map((item) => (
                       <tr key={item.id}>
-                        <td>{new Date(item.createdAt).toLocaleString("vi-VN")}</td>
+                        <td>
+                          {new Date(item.createdAt).toLocaleString("vi-VN")}
+                        </td>
                         <td>{HISTORY_ACTIONS[item.action] ?? item.action}</td>
                         <td>{item.staffName}</td>
-                        <td>{item.shiftDate} · {item.startTime}–{item.endTime}</td>
+                        <td>
+                          {item.shiftDate} · {item.startTime}–{item.endTime}
+                        </td>
                         <td>{item.actorName}</td>
                       </tr>
                     ))}
