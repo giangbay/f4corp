@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchApi } from "../../api.js";
+import { fetchApi } from "../../services/api.js";
 
 const SHORTCUTS = [
   {
@@ -97,9 +97,9 @@ export default function AdminDashboardPage() {
           <h2>Công việc hôm nay</h2>
           <p>Đi thẳng đến từng khu vực để xử lý công việc, không cần cuộn qua một trang quản lý dài.</p>
         </div>
-        <div className="admin-stats">
+        <div className="admin-stats row row-cols-2 row-cols-md-4 g-2 g-md-3">
           {counts.map(({ label, value }) => (
-            <article key={label}>
+            <article className="col" key={label}>
               <span>{label}</span>
               <strong>{loading ? "—" : value}</strong>
             </article>
@@ -113,17 +113,24 @@ export default function AdminDashboardPage() {
           <span className="eyebrow">Truy cập nhanh</span>
           <h2>Chức năng quản lý</h2>
         </div>
-        <Link to="/shifts">Mở quản lý lịch ca <span aria-hidden="true">↗</span></Link>
+        <Link to="/shifts">
+          Mở quản lý lịch ca <i className="bi bi-arrow-up-right" aria-hidden="true" />
+        </Link>
       </div>
-      <nav className="admin-shortcuts" aria-label="Chức năng quản lý">
+      <nav
+        className="admin-shortcuts row row-cols-1 row-cols-md-2 g-3"
+        aria-label="Chức năng quản lý"
+      >
         {SHORTCUTS.map(({ to, number, title, description }) => (
-          <Link className="admin-shortcut" key={to} to={to}>
+          <Link className="admin-shortcut col" key={to} to={to}>
             <span className="admin-shortcut-number">{number}</span>
             <span className="admin-shortcut-copy">
               <strong>{title}</strong>
               <span>{description}</span>
             </span>
-            <span className="admin-shortcut-arrow" aria-hidden="true">↗</span>
+            <span className="admin-shortcut-arrow" aria-hidden="true">
+              <i className="bi bi-arrow-up-right" />
+            </span>
           </Link>
         ))}
       </nav>

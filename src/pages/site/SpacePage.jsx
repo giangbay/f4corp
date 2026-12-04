@@ -1,4 +1,4 @@
-import CommentsSection from "./CommentsSection.jsx";
+import CommentsSection from "../../components/content/CommentsSection.jsx";
 
 export default function SpacePage() {
   return (

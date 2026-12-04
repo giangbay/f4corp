@@ -7,9 +7,12 @@ export default function ScrollToLocation() {
   useEffect(() => {
     const scrollContainer = document.querySelector(".app-main");
     if (!scrollContainer) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
 
     if (!hash) {
-      scrollContainer.scrollTo({ top: 0 });
+      scrollContainer.scrollTo({ top: 0, behavior });
       return;
     }
 
@@ -24,7 +27,7 @@ export default function ScrollToLocation() {
           targetBounds.top -
           containerBounds.top -
           12,
-        behavior: "smooth",
+        behavior,
       });
     });
   }, [pathname, hash]);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchApi } from "../../api.js";
+import { fetchApi } from "../../services/api.js";
 
 export default function AdminStaffPage() {
   const [name, setName] = useState("");

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchApi } from "../api.js";
-import { useAuth } from "../context/AuthContext.jsx";
+import { fetchApi } from "../../services/api.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const EMPTY_REVIEWS = {
   reviews: [],

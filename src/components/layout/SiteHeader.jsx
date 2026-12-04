@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function SiteHeader({ isMobileMenuOpen, onMobileMenuToggle }) {
   const [isAccountOpen, setIsAccountOpen] = useState(false);

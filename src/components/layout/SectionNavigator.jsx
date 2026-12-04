@@ -7,6 +7,12 @@ export default function SectionNavigator() {
   const menuRef = useRef(null);
   const { pathname, search, hash } = useLocation();
 
+  function getScrollBehavior() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+  }
+
   useEffect(() => {
     setIsOpen(false);
     const main = document.querySelector(".app-main");
@@ -73,11 +79,12 @@ export default function SectionNavigator() {
       <button
         className="section-menu-toggle"
         type="button"
+        aria-label="Mục lục trang"
         aria-expanded={isOpen}
         aria-controls="page-section-menu"
         onClick={() => setIsOpen((open) => !open)}
       >
-        <span aria-hidden="true">☷</span>
+        <i className="bi bi-list-nested" aria-hidden="true" />
         <span>Mục lục</span>
       </button>
       <nav
@@ -93,7 +100,7 @@ export default function SectionNavigator() {
           onClick={() => {
             document.querySelector(".app-main")?.scrollTo({
               top: 0,
-              behavior: "smooth",
+              behavior: getScrollBehavior(),
             });
             setIsOpen(false);
           }}
@@ -118,7 +125,7 @@ export default function SectionNavigator() {
               const mainBounds = main.getBoundingClientRect();
               main.scrollTo({
                 top: main.scrollTop + targetBounds.top - mainBounds.top - 12,
-                behavior: "smooth",
+                behavior: getScrollBehavior(),
               });
               setIsOpen(false);
             }}

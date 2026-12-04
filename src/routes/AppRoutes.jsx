@@ -19,18 +19,17 @@ import ChatPage from "../pages/ChatPage.jsx";
 
 import OrdersPage from "../pages/OrdersPage.jsx";
 
-import { ResetPasswordPage } from "../components/ResetPassword.jsx";
-
-import BlogPage from "../sections/BlogPage.jsx";
-import HomePage from "../sections/HomePage.jsx";
-import MenuItemPage from "../sections/MenuItemPage.jsx";
-import MenuPage from "../sections/MenuPage.jsx";
-import NotFoundPage from "../sections/NotFoundPage.jsx";
-import ShopPage from "../sections/ShopPage.jsx";
-import ShopPoliciesPage from "../sections/ShopPoliciesPage.jsx";
-import SpacePage from "../sections/SpacePage.jsx";
-import StoryPage from "../sections/StoryPage.jsx";
-import VisitPage from "../sections/VisitPage.jsx";
+import { ResetPasswordPage } from "../components/auth/ResetPassword.jsx";
+import BlogPage from "../pages/site/BlogPage.jsx";
+import HomePage from "../pages/site/HomePage.jsx";
+import MenuItemPage from "../pages/site/MenuItemPage.jsx";
+import MenuPage from "../pages/site/MenuPage.jsx";
+import NotFoundPage from "../pages/site/NotFoundPage.jsx";
+import ShopPage from "../pages/site/ShopPage.jsx";
+import ShopPoliciesPage from "../pages/site/ShopPoliciesPage.jsx";
+import SpacePage from "../pages/site/SpacePage.jsx";
+import StoryPage from "../pages/site/StoryPage.jsx";
+import VisitPage from "../pages/site/VisitPage.jsx";
 
 function AdminMenuPage() {
   return <AdminMenuSection />;

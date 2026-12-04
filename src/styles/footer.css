@@ -1,0 +1,196 @@
+.site-footer {
+  border-top: 1px solid rgb(207 177 138 / 45%);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(207 177 138 / 12%), transparent 42%),
+    linear-gradient(135deg, #334535, #29392c);
+  box-shadow: 0 -12px 32px rgb(51 42 34 / 8%);
+}
+
+.footer-inner {
+  display: grid;
+  gap: 28px;
+  padding-block: 34px 18px;
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 26px;
+}
+
+.footer-brand-block {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 4%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%);
+}
+
+.footer-brand {
+  font-size: 27px;
+}
+
+.footer-brand span {
+  color: #cfb18a;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  letter-spacing: 0.12em;
+}
+
+.footer-note,
+.footer-address {
+  margin: 0;
+  color: #c1d5ca;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.footer-link-group {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 11px;
+  color: #d7e3da;
+  font-size: 12.5px;
+}
+
+.footer-link-group h2 {
+  margin: 4px 0 5px;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.footer-link-group a {
+  transition: color 160ms ease;
+}
+
+.footer-link-group a:hover,
+.footer-link-group a:focus-visible {
+  color: #e5c498;
+}
+
+.footer-link-group a:focus-visible,
+.footer-brand:focus-visible {
+  outline: 2px solid #e5c498;
+  outline-offset: 4px;
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+  color: #b3c9ba;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1000px) {
+  .footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer-brand-block {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .staff-shifts .staff-payroll-page {
+    padding: 16px;
+  }
+
+  .footer-inner {
+    gap: 22px;
+    padding-block: 24px 16px;
+  }
+
+  .footer-top {
+    gap: 22px 16px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .attendance-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "when staff status"
+      "actions actions actions";
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .attendance-card-when {
+    grid-area: when;
+  }
+
+  .attendance-card-staff {
+    grid-area: staff;
+  }
+
+  .attendance-status {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .attendance-card-actions {
+    grid-area: actions;
+  }
+
+  .attendance-card-actions .button {
+    min-height: 30px;
+    padding: 5px 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .attendance-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "when staff"
+      "status actions";
+  }
+
+  .attendance-card-when {
+    grid-area: when;
+  }
+
+  .attendance-card-staff {
+    grid-area: staff;
+  }
+
+  .attendance-status {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .attendance-card-actions {
+    grid-area: actions;
+  }
+}
+
+@media (max-width: 420px) {
+  .footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+
+  .footer-brand-block,
+  .footer-link-group:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-brand-block {
+    padding: 16px;
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchApi } from "../../api.js";
+import { fetchApi } from "../../services/api.js";
 
 const ORDER_STATUS_LABELS = {
   awaiting_payment: "Chờ thanh toán",

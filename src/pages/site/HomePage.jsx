@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { EDITORIAL_ARTICLES } from "../editorialArticles.js";
+import { EDITORIAL_ARTICLES } from "../../data/editorialArticles.js";
 
 export default function HomePage() {
   return (

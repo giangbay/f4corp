@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
-import { fetchApi, useApiResource } from "../api.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { fetchApi, useApiResource } from "../../services/api.js";
 import RichTextEditor, {
   RichTextContent,
-} from "../components/RichTextEditor.jsx";
-import { EDITORIAL_ARTICLES } from "../editorialArticles.js";
+} from "../../components/shared/RichTextEditor.jsx";
+import { EDITORIAL_ARTICLES } from "../../data/editorialArticles.js";
 
 function formatPublishDate(value) {
   return new Date(value).toLocaleDateString("vi-VN", {

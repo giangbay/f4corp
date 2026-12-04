@@ -3,6 +3,30 @@
 Ứng dụng React + Vite cho quán cà phê kết hợp cửa hàng vật phẩm, với API
 Express và dịch vụ MySQL chạy riêng bằng Docker Compose.
 
+## Cấu trúc frontend
+
+`index.html` là shell duy nhất của ứng dụng React; các trang và giao diện được
+chia theo nhóm trong `src/`:
+
+```text
+src/
+  components/   Thành phần dùng lại, chia theo auth, content, layout, menu, shared
+  context/      Trạng thái dùng chung của ứng dụng
+  data/         Dữ liệu nội dung và danh mục
+  pages/        Trang site, admin, auth và staff
+  routes/       Khai báo và phân quyền route
+  services/     Giao tiếp API
+  styles/       CSS nền, giao diện theo nhóm và responsive
+  utils/        Hàm tiện ích
+```
+
+Bootstrap 5 và Bootstrap Icons được nạp trước CSS riêng của ứng dụng. Thứ tự
+import stylesheet được quản lý tại `src/styles/index.css` để giữ cascade nhất
+quán; trang quản trị dùng Bootstrap grid cho bố cục thống kê và lối tắt, Bootstrap
+dropdown cho menu điều hướng, cùng form controls và icon. Điều hướng staff/admin
+dùng thanh ngang gọn thay cho sidebar. Thêm style cho một nhóm giao diện vào
+stylesheet tương ứng.
+
 ## Chạy trên máy
 
 Yêu cầu Node.js 22.13 trở lên, Docker Engine và Docker Compose hỗ trợ `--wait`.

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useApiResource } from "../api.js";
-import { useOrder } from "../context/OrderContext.jsx";
-import { isShopCategory, SHOP_CATEGORIES } from "../menuCategories.js";
-import { getMenuItemPath } from "../menuSlug.js";
-import ResourceStatus from "../components/ResourceStatus.jsx";
+import { useApiResource } from "../../services/api.js";
+import { useOrder } from "../../context/OrderContext.jsx";
+import { isShopCategory, SHOP_CATEGORIES } from "../../data/menuCategories.js";
+import { getMenuItemPath } from "../../utils/menuSlug.js";
+import ResourceStatus from "../../components/shared/ResourceStatus.jsx";
 
 function ShopProductCard({ item, onAdd }) {
   return (

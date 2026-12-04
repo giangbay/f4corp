@@ -13,6 +13,15 @@ function forwardPublicHost(proxy) {
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("/node_modules/bootstrap/")) return "bootstrap";
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       "/api": {

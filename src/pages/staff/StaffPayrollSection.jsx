@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import { fetchApi, useApiResource } from "../../api.js";
+import { fetchApi, useApiResource } from "../../services/api.js";
 
 const VIETNAM_OFFSET = "+07:00";
 const STANDARD_SHIFT_MINUTES = 5 * 60;

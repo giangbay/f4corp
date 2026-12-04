@@ -73,6 +73,7 @@ export function ResetPasswordPage() {
               <input
                 id="new-password"
                 name="newPassword"
+                className="form-control"
                 type="password"
                 minLength={10}
                 maxLength={128}
@@ -88,6 +89,7 @@ export function ResetPasswordPage() {
               <input
                 id="confirm-password"
                 name="confirmPassword"
+                className="form-control"
                 type="password"
                 minLength={10}
                 maxLength={128}

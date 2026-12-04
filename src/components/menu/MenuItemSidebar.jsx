@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { EDITORIAL_ARTICLES } from "../editorialArticles.js";
-import { getMenuItemPath } from "../menuSlug.js";
+import { EDITORIAL_ARTICLES } from "../../data/editorialArticles.js";
+import { getMenuItemPath } from "../../utils/menuSlug.js";
 
 function formatPublishDate(value) {
   return new Date(value).toLocaleDateString("vi-VN", {

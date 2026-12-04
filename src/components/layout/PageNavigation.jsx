@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
+import Dropdown from "bootstrap/js/dist/dropdown.js";
 import { NavLink, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const NAV_LINKS = {
   home: { to: "/", label: "Trang chủ", icon: "home", end: true },
@@ -129,25 +130,10 @@ function isCurrentLink(link, pathname, hash) {
   return pathname === linkPath || pathname.startsWith(`${linkPath}/`);
 }
 
-function closeOtherPageNavGroups(event) {
-  const currentGroup = event.currentTarget;
-  if (!currentGroup.open) return;
-
-  Array.from(currentGroup.parentElement?.children ?? [])
-    .filter(
-      (group) =>
-        group !== currentGroup &&
-        group.matches("details.page-nav-group[open]"),
-    )
-    .forEach((group) => {
-      group.open = false;
-    });
-}
-
 function PageNavLink({ link, pathname, hash, onNavigate }) {
   return (
     <NavLink
-      className={() => `page-nav-link${isCurrentLink(link, pathname, hash) ? " active" : ""}`}
+      className={() => `page-nav-link dropdown-item${isCurrentLink(link, pathname, hash) ? " active" : ""}`}
       to={link.to}
       end={link.end}
       aria-current={isCurrentLink(link, pathname, hash) ? "page" : undefined}
@@ -165,7 +151,6 @@ function PageNavGroups({
   hash,
   onNavigate,
   className = "",
-  isSidebarLayout = false,
 }) {
   const groups = links.reduce((result, link) => {
     const title = link.group || "Khác";
@@ -178,16 +163,22 @@ function PageNavGroups({
   return groups.map((group) => {
     const isCurrent = group.links.some((link) => isCurrentLink(link, pathname, hash));
     return (
-      <details
-        className={`page-nav-group${isSidebarLayout ? " is-sidebar-group" : ""} ${className}`}
+      <div
+        className={`page-nav-group dropdown ${className}`}
         key={group.title}
-        onToggle={closeOtherPageNavGroups}
       >
-        <summary className={`page-nav-group-toggle${isCurrent ? " is-current-context" : ""}`}>
+        <button
+          className={`page-nav-group-toggle dropdown-toggle${isCurrent ? " is-current-context" : ""}`}
+          type="button"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+        >
           <span>{group.title}</span>
-          <span className="page-nav-group-chevron" aria-hidden="true">⌄</span>
-        </summary>
-        <nav className="page-nav-group-menu" aria-label={group.title}>
+        </button>
+        <nav
+          className="page-nav-group-menu dropdown-menu"
+          aria-label={group.title}
+        >
           {group.links.map((link) => (
             <PageNavLink
               key={link.to}
@@ -198,7 +189,7 @@ function PageNavGroups({
             />
           ))}
         </nav>
-      </details>
+      </div>
     );
   });
 }
@@ -208,7 +199,6 @@ export default function PageNavigation({ isMobileMenuOpen, setIsMobileMenuOpen }
   const { user } = useAuth();
   const isSidebarLayout = user?.role === "staff" || user?.role === "admin";
   const mobileNavigationRef = useRef(null);
-  const desktopNavigationRef = useRef(null);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -250,18 +240,14 @@ export default function PageNavigation({ isMobileMenuOpen, setIsMobileMenuOpen }
           ? "customer"
           : "public";
   const allLinks = getNavigationLinks(navigationRole);
-  const closeDesktopGroups = () => {
-    desktopNavigationRef.current
-      ?.querySelectorAll("details[open]")
-      .forEach((group) => {
-        group.open = false;
-      });
-  };
   const closeMobileGroups = () => {
     mobileNavigationRef.current
-      ?.querySelectorAll("details[open]")
+      ?.querySelectorAll(".dropdown-menu.show")
       .forEach((group) => {
-        group.open = false;
+        const toggle = group.parentElement?.querySelector('[data-bs-toggle="dropdown"]');
+        if (toggle) {
+          Dropdown.getOrCreateInstance(toggle).hide();
+        }
       });
     setIsMobileMenuOpen(false);
   };
@@ -272,7 +258,7 @@ export default function PageNavigation({ isMobileMenuOpen, setIsMobileMenuOpen }
         className={`page-navigation-desktop${user?.role === "staff" ? " is-staff-layout" : user?.role === "admin" ? " is-admin-layout" : ""}`}
         aria-label="Điều hướng trang"
       >
-        <div className="page-navigation-desktop-inner" ref={desktopNavigationRef}>
+        <div className="page-navigation-desktop-inner">
           {isSidebarLayout && (
             <div className="page-nav-role-heading">
               <span>{user.role === "admin" ? "KHÔNG GIAN QUẢN LÝ" : "KHÔNG GIAN NHÂN VIÊN"}</span>
@@ -283,8 +269,6 @@ export default function PageNavigation({ isMobileMenuOpen, setIsMobileMenuOpen }
             links={allLinks}
             pathname={pathname}
             hash={hash}
-            onNavigate={isSidebarLayout ? undefined : closeDesktopGroups}
-            isSidebarLayout={isSidebarLayout}
           />
         </div>
       </nav>

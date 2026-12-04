@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { fetchApi, useApiResource } from "../../api.js";
+import { fetchApi, useApiResource } from "../../services/api.js";
 import RichTextEditor, {
   RichTextContent,
-} from "../../components/RichTextEditor.jsx";
+} from "../../components/shared/RichTextEditor.jsx";
 import {
   getMenuCategoryLabel,
   isShopCategory,
   MENU_CATEGORIES,
-} from "../../menuCategories.js";
-import { getMenuItemPath } from "../../menuSlug.js";
+} from "../../data/menuCategories.js";
+import { getMenuItemPath } from "../../utils/menuSlug.js";
 
 const EMPTY_PRODUCT = {
   name: "",

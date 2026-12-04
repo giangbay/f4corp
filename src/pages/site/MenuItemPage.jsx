@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
-import { useOrder } from "../context/OrderContext.jsx";
-import { useApiResource } from "../api.js";
-import MenuItemSidebar from "../components/MenuItemSidebar.jsx";
-import MenuReviews from "../components/MenuReviews.jsx";
-import { RichTextContent } from "../components/RichTextEditor.jsx";
-import ResourceStatus from "../components/ResourceStatus.jsx";
-import SeoMetadata from "../components/SeoMetadata.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { useOrder } from "../../context/OrderContext.jsx";
+import { useApiResource } from "../../services/api.js";
+import MenuItemSidebar from "../../components/menu/MenuItemSidebar.jsx";
+import MenuReviews from "../../components/menu/MenuReviews.jsx";
+import { RichTextContent } from "../../components/shared/RichTextEditor.jsx";
+import ResourceStatus from "../../components/shared/ResourceStatus.jsx";
+import SeoMetadata from "../../components/shared/SeoMetadata.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
-import { getMenuCategoryLabel, isShopCategory } from "../menuCategories.js";
-import { getMenuItemPath } from "../menuSlug.js";
+import { getMenuCategoryLabel, isShopCategory } from "../../data/menuCategories.js";
+import { getMenuItemPath } from "../../utils/menuSlug.js";
 
 export default function MenuItemPage() {
   const { slug } = useParams();

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { io } from "socket.io-client";
-import { fetchApi, useApiResource } from "../api.js";
-import { useAuth } from "../context/AuthContext.jsx";
-import ResourceStatus from "../components/ResourceStatus.jsx";
+import { fetchApi, useApiResource } from "../../services/api.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import ResourceStatus from "../shared/ResourceStatus.jsx";
 
 export default function CommentsSection() {
   const { user } = useAuth();

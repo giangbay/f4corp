@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchApi } from "../../api.js";
+import { fetchApi } from "../../services/api.js";
 
 const ROLE_LABELS = {
   admin: "Quản trị viên",

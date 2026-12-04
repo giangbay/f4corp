@@ -5,8 +5,8 @@ import {
   useEffect,
   useState,
 } from "react";
-import { fetchApi } from "../api.js";
-import { isShopCategory } from "../menuCategories.js";
+import { fetchApi } from "../services/api.js";
+import { isShopCategory } from "../data/menuCategories.js";
 import { useAuth } from "./AuthContext.jsx";
 
 const OrderContext = createContext(null);

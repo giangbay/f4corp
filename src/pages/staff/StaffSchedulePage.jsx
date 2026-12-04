@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { io } from "socket.io-client";
-import { fetchApi, useApiResource } from "../../api.js";
+import { fetchApi, useApiResource } from "../../services/api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useShiftNotifications } from "../../context/ShiftNotificationContext.jsx";
 import StaffPayrollSection from "./StaffPayrollSection.jsx";

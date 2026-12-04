@@ -45,6 +45,7 @@ export function ForgotPasswordForm({ onBackToLogin }) {
         <input
           id="reset-email"
           name="email"
+          className="form-control"
           type="email"
           maxLength={254}
           autoComplete="email"

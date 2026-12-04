@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { ForgotPasswordForm } from "../../components/ForgotPasswordForm.jsx";
+import { ForgotPasswordForm } from "../../components/auth/ForgotPasswordForm.jsx";
 
 export default function LoginPage() {
   const { user, loading, signIn, register } = useAuth();
@@ -95,6 +95,7 @@ export default function LoginPage() {
               <input
                 id="auth-name"
                 name="name"
+                className="form-control"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 minLength={2}
@@ -108,6 +109,7 @@ export default function LoginPage() {
           <input
             id="auth-email"
             name="email"
+            className="form-control"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -119,6 +121,7 @@ export default function LoginPage() {
           <input
             id="auth-password"
             name="password"
+            className="form-control"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}

@@ -1,4 +1,4 @@
-import { isShopCategory } from "./menuCategories.js";
+import { isShopCategory } from "../data/menuCategories.js";
 
 export function slugifyMenuName(name) {
   return name
