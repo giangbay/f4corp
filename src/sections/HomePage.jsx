@@ -1,5 +1,22 @@
 import { Link } from "react-router-dom";
 import { EDITORIAL_ARTICLES } from "../editorialArticles.js";
+import { Photo, PhotoCredits } from "../components/Photo.jsx";
+import { PHOTOS, photoCreditUrl } from "../photos.js";
+
+const DISCOVER_PHOTOS = {
+  menu: PHOTOS.latteArt,
+  shop: PHOTOS.cupOnWood,
+  space: PHOTOS.woodenRoom,
+  visit: PHOTOS.outdoorSeat,
+};
+
+const DAY_MOMENTS = [
+  { time: "07:00", title: "Ly phin đầu ngày", text: "Từng giọt chậm rãi cho buổi sáng tỉnh táo.", photo: PHOTOS.phin, layout: "tall" },
+  { time: "09:30", title: "Vài trang sách", text: "Góc bàn yên, nắng sớm và một tách nóng.", photo: PHOTOS.bookAndCoffee, layout: "wide" },
+  { time: "14:00", title: "Hẹn một người bạn", text: "Câu chuyện thong thả bên bàn quen.", photo: PHOTOS.friendsTalking, layout: "square" },
+  { time: "17:00", title: "Quầy bar rộn ràng", text: "Những ly latte nối nhau rời quầy.", photo: PHOTOS.latteCups, layout: "square" },
+  { time: "20:00", title: "Đèn vàng lên", text: "Mộc dịu lại cho những cuộc trò chuyện tối.", photo: PHOTOS.eveningLights, layout: "tall" },
+];
 
 export default function HomePage() {
   return (
@@ -32,27 +49,20 @@ export default function HomePage() {
           </div>
         </div>
         <div className="hero-visual">
-          <img
+          <Photo
             className="hero-image"
-            src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=75"
-            srcSet={[
-              "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=480&q=75 480w",
-              "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=768&q=75 768w",
-              "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1200&q=75 1200w",
-            ].join(", ")}
+            photo={PHOTOS.sunlitWindow}
             sizes="(max-width: 576px) calc(100vw - 54px), (max-width: 760px) 522px, (max-width: 1168px) 50vw, 560px"
-            alt="Tách cà phê được pha trong không gian ấm áp"
-            width="1200"
-            height="800"
+            loading="eager"
             fetchPriority="high"
           />
           <a
             className="home-image-credit"
-            href="https://unsplash.com/license"
+            href={photoCreditUrl(PHOTOS.sunlitWindow)}
             target="_blank"
             rel="noreferrer"
           >
-            Ảnh minh họa: Unsplash
+            Ảnh: {PHOTOS.sunlitWindow.author} / Unsplash
           </a>
           <aside className="winter-feature-card">
             <span className="winter-feature-icon" aria-hidden="true">☕</span>
@@ -78,6 +88,7 @@ export default function HomePage() {
           </header>
           <div className="home-discover-grid">
             <Link className="home-discover-card is-menu" to="/menu">
+              <Photo className="home-discover-photo" photo={DISCOVER_PHOTOS.menu} sizes="(max-width: 760px) 100vw, 25vw" width={800} alt="" />
               <span className="home-discover-number">01 / THƯỞNG VỊ</span>
               <span className="home-discover-icon" aria-hidden="true">☕</span>
               <strong>Từ quầy bar nhà Mộc</strong>
@@ -85,6 +96,7 @@ export default function HomePage() {
               <span className="home-discover-link">Xem thực đơn <b aria-hidden="true">↗</b></span>
             </Link>
             <Link className="home-discover-card is-shop" to="/shop">
+              <Photo className="home-discover-photo" photo={DISCOVER_PHOTOS.shop} sizes="(max-width: 760px) 100vw, 25vw" width={800} alt="" />
               <span className="home-discover-number">02 / MANG MỘC VỀ NHÀ</span>
               <span className="home-discover-icon" aria-hidden="true">◌</span>
               <strong>Đồ dùng cho góc cà phê</strong>
@@ -92,6 +104,7 @@ export default function HomePage() {
               <span className="home-discover-link">Ghé cửa hàng <b aria-hidden="true">↗</b></span>
             </Link>
             <Link className="home-discover-card is-space" to="/space">
+              <Photo className="home-discover-photo" photo={DISCOVER_PHOTOS.space} sizes="(max-width: 760px) 100vw, 25vw" width={800} alt="" />
               <span className="home-discover-number">03 / DỪNG CHÂN</span>
               <span className="home-discover-icon" aria-hidden="true">⌂</span>
               <strong>Tìm một góc thật yên</strong>
@@ -99,6 +112,7 @@ export default function HomePage() {
               <span className="home-discover-link">Xem không gian <b aria-hidden="true">↗</b></span>
             </Link>
             <Link className="home-discover-card is-visit" to="/visit">
+              <Photo className="home-discover-photo" photo={DISCOVER_PHOTOS.visit} sizes="(max-width: 760px) 100vw, 25vw" width={800} alt="" />
               <span className="home-discover-number">04 / GHÉ MỘC</span>
               <span className="home-discover-icon" aria-hidden="true">⌖</span>
               <strong>Hẹn bạn ở Tây Sơn</strong>
@@ -106,6 +120,38 @@ export default function HomePage() {
               <span className="home-discover-link">Tìm đường đến quán <b aria-hidden="true">↗</b></span>
             </Link>
           </div>
+        </div>
+      </section>
+      <section
+        className="home-day-section"
+        id="mot-ngay-o-moc"
+        data-section-label="Một ngày ở Mộc"
+        aria-labelledby="home-day-heading"
+      >
+        <div className="container">
+          <header className="home-day-heading">
+            <div>
+              <span className="eyebrow">Từ 7 giờ sáng đến 10 giờ tối</span>
+              <h2 id="home-day-heading">Một ngày ở Mộc.</h2>
+            </div>
+            <p>
+              Mỗi khung giờ có một nhịp riêng. Ghé lúc nào, bạn cũng sẽ tìm được
+              một góc hợp với mình.
+            </p>
+          </header>
+          <div className="home-day-grid">
+            {DAY_MOMENTS.map((moment) => (
+              <figure className={`home-day-card is-${moment.layout}`} key={moment.time}>
+                <Photo photo={moment.photo} sizes="(max-width: 760px) 100vw, 40vw" width={1200} />
+                <figcaption>
+                  <span>{moment.time}</span>
+                  <strong>{moment.title}</strong>
+                  <p>{moment.text}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <PhotoCredits photos={DAY_MOMENTS.map((moment) => moment.photo)} />
         </div>
       </section>
       <section

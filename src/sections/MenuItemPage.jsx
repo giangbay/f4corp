@@ -11,6 +11,11 @@ import SeoMetadata from "../components/SeoMetadata.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 import { getMenuCategoryLabel, isShopCategory } from "../menuCategories.js";
 import { getMenuItemPath } from "../menuSlug.js";
+import { Photo, PhotoCredits } from "../components/Photo.jsx";
+import { PHOTOS } from "../photos.js";
+
+const DRINK_MOOD_PHOTOS = [PHOTOS.holdingMug, PHOTOS.bookAndCoffee, PHOTOS.eveningLights];
+const SHOP_MOOD_PHOTOS = [PHOTOS.mugShelf, PHOTOS.cupOnWood, PHOTOS.vase];
 
 export default function MenuItemPage() {
   const { slug } = useParams();
@@ -223,6 +228,32 @@ export default function MenuItemPage() {
                   className="menu-item-introduction-content"
                   content={introduction}
                 />
+              </section>
+              <section
+                className="menu-item-mood"
+                aria-label={isShopItem ? "Gợi ý sử dụng vật phẩm" : "Thưởng thức tại Mộc"}
+              >
+                <div className="menu-item-mood-heading">
+                  <span className="eyebrow">
+                    {isShopItem ? "Trong góc nhà bạn" : "Thưởng thức tại Mộc"}
+                  </span>
+                  <p>
+                    {isShopItem
+                      ? "Vài gợi ý để vật phẩm nhỏ trở thành một phần của nhịp sống mỗi ngày."
+                      : "Một ly ngon hợp nhất khi đi cùng một góc ngồi dễ chịu."}
+                  </p>
+                </div>
+                <div className="menu-item-mood-grid">
+                  {(isShopItem ? SHOP_MOOD_PHOTOS : DRINK_MOOD_PHOTOS).map((photo) => (
+                    <Photo
+                      key={photo.key}
+                      photo={photo}
+                      sizes="(max-width: 760px) 100vw, 30vw"
+                      width={800}
+                    />
+                  ))}
+                </div>
+                <PhotoCredits photos={isShopItem ? SHOP_MOOD_PHOTOS : DRINK_MOOD_PHOTOS} />
               </section>
               <MenuReviews
                 menuId={item.id}

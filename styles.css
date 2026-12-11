@@ -936,6 +936,132 @@ img {
   color: white;
 }
 
+.menu-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: -8px 0 26px;
+}
+
+.menu-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 300px;
+  max-width: 440px;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.menu-search:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #465b431f;
+}
+
+.menu-search svg {
+  position: absolute;
+  left: 14px;
+  pointer-events: none;
+}
+
+.menu-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 40px 10px 40px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.menu-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.menu-search-clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: #e9ede5;
+  color: var(--green);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.menu-search-clear:hover {
+  background: var(--green);
+  color: white;
+}
+
+.menu-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.menu-sort select {
+  min-height: 44px;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  appearance: none;
+  background:
+    var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b66a43' stroke-width='1.6'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.menu-sort select:focus-visible {
+  border-color: var(--green);
+  outline: none;
+  box-shadow: 0 0 0 3px #465b431f;
+}
+
+.menu-result-count {
+  margin: 0 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.menu-category-empty button.text-link {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .menu-search {
+    max-width: none;
+  }
+
+  .menu-result-count {
+    margin-left: 0;
+  }
+}
+
 .menu-category-empty {
   display: grid;
   min-height: 180px;
@@ -8913,5 +9039,498 @@ img {
 
   .footer-brand-block {
     padding: 16px;
+  }
+}
+
+/* ===================================================================
+   Hình ảnh & bố cục mới (Trang chủ, Thực đơn, Câu chuyện, Không gian,
+   Ghé quán). Đặt cuối file để ghi đè kiểu cũ khi cần.
+   =================================================================== */
+
+.photo-credits {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.photo-credits a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #c9b8a3;
+  text-underline-offset: 2px;
+}
+
+.photo-credits a:hover {
+  color: var(--orange);
+}
+
+/* Ảnh đang tải: nền ấm thay vì khoảng trắng */
+.home-discover-photo,
+.home-day-card img,
+.menu-brew-steps img,
+.menu-item-mood-grid img,
+.story-values-grid.has-photos img,
+.photo-strip img,
+.space-moments-grid img,
+.visit-photos img,
+.story-shop-grid > img,
+.intro-photo,
+.hero-image {
+  background: linear-gradient(135deg, #e9ddcc, #d8c3a5);
+}
+
+/* ---------- Trang chủ: thẻ khám phá có ảnh ---------- */
+.home-discover-card {
+  overflow: hidden;
+  padding-top: 0;
+}
+
+.home-discover-photo {
+  display: block;
+  width: calc(100% + 42px);
+  height: 150px;
+  margin: 0 -21px 18px;
+  object-fit: cover;
+  transition: transform 500ms ease;
+}
+
+.home-discover-card:hover .home-discover-photo {
+  transform: scale(1.05);
+}
+
+.home-discover-card .home-discover-icon {
+  position: absolute;
+  top: 124px;
+  right: 18px;
+  margin: 0;
+  border: 3px solid var(--paper);
+  box-shadow: 0 6px 16px rgb(32 52 59 / 14%);
+}
+
+/* ---------- Trang chủ: Một ngày ở Mộc ---------- */
+.home-day-section {
+  padding-block: clamp(64px, 10vh, 110px);
+  background: var(--paper);
+}
+
+.home-day-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-bottom: 30px;
+}
+
+.home-day-heading h2 {
+  margin: 13px 0 0;
+  color: #283d34;
+  font-family: var(--serif);
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.home-day-heading p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.home-day-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 210px;
+  gap: 14px;
+}
+
+.home-day-card {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 4px;
+  background: #d8c3a5;
+}
+
+.home-day-card.is-tall {
+  grid-row: span 2;
+}
+
+.home-day-card.is-wide {
+  grid-column: span 2;
+}
+
+.home-day-card.is-square {
+  grid-column: span 1;
+}
+
+.home-day-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms ease;
+}
+
+.home-day-card:hover img {
+  transform: scale(1.05);
+}
+
+.home-day-card figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 3px;
+  padding: 46px 18px 16px;
+  background: linear-gradient(180deg, transparent, rgb(25 30 24 / 78%));
+  color: #fff;
+}
+
+.home-day-card figcaption span {
+  color: #e0c5a0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.home-day-card figcaption strong {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.home-day-card figcaption p {
+  margin: 0;
+  color: #eee8de;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* ---------- Thực đơn ---------- */
+.menu-hero {
+  background:
+    linear-gradient(90deg, rgb(29 51 46 / 86%) 0%, rgb(29 51 46 / 55%) 45%, rgb(29 51 46 / 15%) 100%),
+    var(--menu-hero-image, none) center / cover,
+    #3d4f43;
+}
+
+.menu-brew-section {
+  padding-block: clamp(64px, 10vh, 110px);
+  background: #e7ece5;
+}
+
+.menu-brew-heading {
+  max-width: 720px;
+  margin: 0 auto 36px;
+  text-align: center;
+}
+
+.menu-brew-heading h2 {
+  margin: 13px 0;
+  color: #283d34;
+  font-family: var(--serif);
+  font-size: clamp(32px, 4.5vw, 50px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.menu-brew-heading p {
+  color: #66736b;
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.menu-brew-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.menu-brew-steps li {
+  padding: 12px 12px 20px;
+  border: 1px solid #d9e0d6;
+  background: #fff;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.menu-brew-steps li:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgb(32 52 59 / 10%);
+}
+
+.menu-brew-steps img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.menu-brew-steps span {
+  display: block;
+  margin: 16px 6px 0;
+  color: #ae8058;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+.menu-brew-steps h3 {
+  margin: 4px 6px 6px;
+  color: #2e4639;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.menu-brew-steps p {
+  margin: 0 6px;
+  color: #66736b;
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.menu-brew-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 10px;
+}
+
+/* Chi tiết món: dải ảnh không khí */
+.menu-item-mood {
+  margin: 34px 0;
+}
+
+.menu-item-mood-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 14px;
+}
+
+.menu-item-mood-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.menu-item-mood-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 10px;
+}
+
+.menu-item-mood-grid img {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* ---------- Câu chuyện ---------- */
+.story-values-grid.has-photos article {
+  padding: 12px 12px 22px;
+}
+
+.story-values-grid.has-photos img {
+  display: block;
+  width: 100%;
+  height: 190px;
+  margin-bottom: 18px;
+  object-fit: cover;
+}
+
+.story-values-grid.has-photos article > span,
+.story-values-grid.has-photos h3,
+.story-values-grid.has-photos p {
+  margin-inline: 10px;
+}
+
+.photo-strip-section {
+  padding-block: 0;
+  background: #f5f1e8;
+}
+
+.photo-strip {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 12px;
+  padding-bottom: clamp(48px, 8vh, 80px);
+}
+
+.photo-strip img {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 32vw, 380px);
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.photo-strip img:nth-child(2) {
+  transform: translateY(28px);
+}
+
+/* ---------- Không gian ---------- */
+.space-moments-grid.is-four article {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.space-moments-grid.is-four article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgb(32 52 59 / 10%);
+}
+
+.space-moments-grid.is-four img {
+  height: 300px;
+}
+
+/* ---------- Ghé quán ---------- */
+.visit-photos-section {
+  padding-block: clamp(40px, 7vh, 72px);
+  background: var(--paper);
+}
+
+.visit-photos {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 12px;
+}
+
+.visit-photos figure {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 4px;
+}
+
+.visit-photos img {
+  display: block;
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  transition: transform 600ms ease;
+}
+
+.visit-photos figure:hover img {
+  transform: scale(1.04);
+}
+
+.visit-photos figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40px 16px 14px;
+  background: linear-gradient(180deg, transparent, rgb(25 30 24 / 72%));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+  .home-day-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 200px;
+  }
+
+  .menu-brew-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .home-day-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 240px;
+  }
+
+  .home-day-card.is-tall,
+  .home-day-card.is-wide {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .menu-brew-steps,
+  .visit-photos,
+  .photo-strip,
+  .menu-item-mood-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .photo-strip img:nth-child(2) {
+    transform: none;
+  }
+
+  .photo-strip img,
+  .visit-photos img,
+  .menu-item-mood-grid img {
+    height: 220px;
+  }
+
+  .menu-item-mood-grid img:nth-child(n + 2),
+  .photo-strip img:nth-child(3) {
+    display: none;
+  }
+
+  .space-moments-grid.is-four {
+    grid-template-columns: 1fr;
+  }
+
+  .space-moments-grid.is-four img {
+    height: 230px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-discover-photo,
+  .home-day-card img,
+  .visit-photos img,
+  .menu-brew-steps li,
+  .space-moments-grid.is-four article {
+    transition: none;
+  }
+}
+
+/* Bố cục cố định cho "Một ngày ở Mộc" để các khung giờ đọc từ trái sang phải */
+.home-day-grid {
+  grid-template-areas:
+    "early morning morning evening"
+    "early afternoon sunset evening";
+}
+
+.home-day-card:nth-child(1) { grid-area: early; }
+.home-day-card:nth-child(2) { grid-area: morning; }
+.home-day-card:nth-child(3) { grid-area: afternoon; }
+.home-day-card:nth-child(4) { grid-area: sunset; }
+.home-day-card:nth-child(5) { grid-area: evening; }
+
+@media (max-width: 1000px) {
+  .home-day-grid {
+    grid-template-areas:
+      "early morning"
+      "early afternoon"
+      "sunset evening";
+  }
+}
+
+@media (max-width: 760px) {
+  .home-day-grid {
+    grid-template-areas: none;
+  }
+
+  .home-day-card:nth-child(n) {
+    grid-area: auto;
   }
 }

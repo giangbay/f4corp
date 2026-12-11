@@ -1,4 +1,12 @@
 import { Link } from "react-router-dom";
+import { Photo, PhotoCredits } from "../components/Photo.jsx";
+import { PHOTOS } from "../photos.js";
+
+const VISIT_PHOTOS = [
+  { photo: PHOTOS.streetFront, caption: "Hẹn bạn ở 448 Tây Sơn, Đống Đa" },
+  { photo: PHOTOS.outdoorSeat, caption: "Có chỗ ngồi ngoài trời" },
+  { photo: PHOTOS.hanoiStreet, caption: "Nhịp phố Hà Nội quanh quán" },
+];
 
 export default function VisitPage() {
   return (
@@ -49,6 +57,19 @@ export default function VisitPage() {
               referrerPolicy="strict-origin-when-cross-origin"
             />
           </div>
+        </div>
+      </section>
+      <section className="visit-photos-section" aria-label="Hình ảnh quanh quán">
+        <div className="container">
+          <div className="visit-photos">
+            {VISIT_PHOTOS.map((item) => (
+              <figure key={item.photo.key}>
+                <Photo photo={item.photo} sizes="(max-width: 760px) 100vw, 33vw" width={800} />
+                <figcaption>{item.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <PhotoCredits photos={VISIT_PHOTOS.map((item) => item.photo)} />
         </div>
       </section>
       <section

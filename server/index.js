@@ -1,4 +1,5 @@
 import "dotenv/config";
+import compression from "compression";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -161,6 +162,12 @@ async function getStaffAttendance(shiftId) {
 }
 
 app.disable("x-powered-by");
+
+// Trên VPS, ứng dụng thường chạy sau Nginx/Caddy. Nếu không tin proxy, mọi
+// người dùng sẽ chung một IP (127.0.0.1) và giới hạn đăng nhập/đặt lại mật khẩu
+// sẽ chặn tất cả mọi người cùng lúc. Mặc định chỉ tin proxy chạy trên cùng máy.
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY ?? "loopback"));
+app.use(compression());
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -184,7 +191,7 @@ app.use(
   }),
 );
 app.use(express.json({ limit: "32kb" }));
-app.use("/uploads", express.static(uploadsDirectory));
+app.use("/uploads", express.static(uploadsDirectory, { maxAge: "7d" }));
 
 app.use("/api/auth", (_request, response, next) => {
   response.setHeader("Cache-Control", "no-store");
@@ -208,7 +215,7 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Bạn đã thử quá nhiều lần. Vui lòng chờ và thử lại." },
 });
-const passwordResetLimiter = rateLimit({
+const forgotPasswordLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
@@ -216,6 +223,15 @@ const passwordResetLimiter = rateLimit({
   message: {
     error:
       "Bạn đã yêu cầu đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau.",
+  },
+});
+const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Bạn đã thử đặt mật khẩu mới quá nhiều lần. Vui lòng thử lại sau.",
   },
 });
 const registrationLimiter = rateLimit({
@@ -424,7 +440,7 @@ io.on("connection", (socket) => {
 
 app.post(
   "/api/auth/forgot-password",
-  passwordResetLimiter,
+  forgotPasswordLimiter,
   asyncRoute(async (request, response) => {
     const email =
       typeof request.body?.email === "string" ? request.body.email : "";
@@ -438,7 +454,7 @@ app.post(
 
 app.post(
   "/api/auth/reset-password",
-  passwordResetLimiter,
+  resetPasswordLimiter,
   asyncRoute(async (request, response) => {
     const token =
       typeof request.body?.token === "string" ? request.body.token : "";
@@ -2571,17 +2587,28 @@ app.delete(
   }),
 );
 
+function parseTrustProxy(value) {
+  const normalized = String(value).trim();
+  if (normalized === "true") return true;
+  if (normalized === "false" || normalized === "") return false;
+  if (/^\d+$/.test(normalized)) return Number(normalized);
+  return normalized.split(",").map((entry) => entry.trim());
+}
+
 function getPublicSiteUrl(request) {
   const configuredSiteUrl = process.env.SITE_URL?.trim().replace(/\/+$/, "");
   if (configuredSiteUrl) return configuredSiteUrl;
 
-  const forwardedHost = request.get("x-forwarded-host")?.split(",")[0].trim();
-  const forwardedProtocol = request
-    .get("x-forwarded-proto")
-    ?.split(",")[0]
-    .trim();
-  const host = forwardedHost || request.get("host");
-  return `${forwardedProtocol || request.protocol}://${host}`;
+  // Chỉ đọc X-Forwarded-Host khi request đến từ proxy đáng tin cậy, để người
+  // ngoài không giả mạo được tên miền trong sitemap/robots.txt.
+  const fromTrustedProxy = request.app.get("trust proxy fn")(
+    request.socket.remoteAddress,
+    0,
+  );
+  const forwardedHost = fromTrustedProxy
+    ? request.get("x-forwarded-host")?.split(",")[0].trim()
+    : "";
+  return `${request.protocol}://${forwardedHost || request.get("host")}`;
 }
 
 async function getSitemapPaths() {
@@ -2651,8 +2678,28 @@ app.use("/api", (_request, response) => {
 });
 
 if (isProduction) {
-  app.use(express.static(distDirectory));
+  // File trong dist/assets có mã hash trong tên, nên có thể cache rất lâu.
+  app.use(
+    "/assets",
+    express.static(resolve(distDirectory, "assets"), {
+      immutable: true,
+      maxAge: "1y",
+    }),
+  );
+  // File build cũ đã bị xoá: trả 404 thay vì index.html để trình duyệt
+  // không cache nhầm trang HTML thành file JavaScript/CSS.
+  app.use("/assets", (_request, response) => {
+    response.status(404).end();
+  });
+  app.use(
+    express.static(distDirectory, {
+      index: false,
+      maxAge: "1h",
+    }),
+  );
   app.get("*", (_request, response) => {
+    // index.html luôn được kiểm tra lại để người dùng nhận bản build mới ngay.
+    response.setHeader("Cache-Control", "no-cache");
     response.sendFile(indexFile);
   });
 }
