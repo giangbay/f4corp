@@ -465,7 +465,7 @@ img {
 
 .winter-feature-card {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: 0;
   display: flex;
   width: min(310px, calc(100% - 18px));
@@ -7521,6 +7521,13 @@ img {
   right: 10px;
   bottom: 28px;
   color: #fff;
+}
+
+@media (max-width: 1000px) {
+  /* The hero card spans most of the photo here; keep the credit above it. */
+  .home-image-credit {
+    bottom: 156px;
+  }
 }
 
 .product-image-credit {
