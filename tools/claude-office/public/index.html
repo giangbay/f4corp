@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Văn phòng Claude</title>
+  <link rel="icon" href="/office.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="lobby">
+    <h1>Văn phòng Claude</h1>
+    <p class="summary" id="summary" role="status">Đang mở cửa tòa nhà…</p>
+    <div class="calls" id="calls"></div>
+    <p class="clock"><span id="live">Trực tiếp</span> <time id="clock"></time></p>
+  </header>
+
+  <div class="site">
+    <div class="building">
+      <div class="roof" id="roof" aria-hidden="true"></div>
+      <main class="tower" id="tower"></main>
+    </div>
+
+    <aside class="feed" id="feed" aria-labelledby="feed-title">
+      <h2 id="feed-title">Đang diễn ra</h2>
+      <ol id="feed-list"></ol>
+      <p class="feed-empty" id="feed-empty">Khi có phiên đang mở, từng việc Claude làm sẽ hiện ở đây.</p>
+    </aside>
+
+    <aside class="visit" id="visit" aria-labelledby="visit-name" hidden>
+      <header class="visit-head">
+        <span class="plate" id="visit-number"></span>
+        <h2 id="visit-name" tabindex="-1"></h2>
+        <button type="button" id="visit-close">Rời phòng</button>
+        <p id="visit-state"></p>
+        <details id="visit-more">
+          <summary>Chi tiết phiên</summary>
+          <dl id="visit-facts"></dl>
+        </details>
+      </header>
+      <ol class="talk" id="talk" tabindex="0" aria-label="Hội thoại gần đây"></ol>
+      <div class="asks" id="asks" role="region" aria-label="Claude đang chờ bạn"></div>
+      <div class="compose" id="compose">
+        <p class="trouble" id="trouble" role="alert"></p>
+        <p class="hint" id="hint"></p>
+        <textarea id="message" rows="2" aria-label="Tin nhắn cho Claude" aria-describedby="hint"></textarea>
+        <div class="compose-row">
+          <label for="mode">Cách làm</label>
+          <select id="mode">
+            <option value="manual">Hỏi tôi trước khi làm</option>
+            <option value="acceptEdits">Tự sửa tệp, còn lại thì hỏi</option>
+            <option value="auto">Tự quyết, chỉ hỏi việc rủi ro</option>
+            <option value="plan">Chỉ lên kế hoạch</option>
+          </select>
+          <button type="button" id="stop">Dừng</button>
+          <button type="button" id="send">Gửi</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="tip" id="tip" hidden></div>
+</body>
+</html>
