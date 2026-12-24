@@ -222,3 +222,29 @@ cộng. Đặt `SITE_URL` thành URL HTTPS chính thức của website để sit
 SQLite local cũ (nếu có) vẫn nằm trên máy và không được tự chuyển sang MySQL;
 MySQL mới sẽ được khởi tạo bằng dữ liệu seed mẫu. Cần xuất/nhập dữ liệu riêng
 nếu muốn giữ các đăng ký, bài viết hoặc dữ liệu phát sinh trên SQLite.
+
+## Triển khai trên VPS
+
+Ứng dụng chạy một tiến trình Node duy nhất (API, Socket.IO và giao diện đã
+build), đặt sau Nginx. Không chạy nhiều tiến trình (PM2 cluster) vì giới hạn
+đăng nhập và Socket.IO lưu trong bộ nhớ.
+
+```sh
+cp .env.example .env      # điền mật khẩu, SMTP, SITE_URL=https://ten-mien-cua-ban
+npm ci
+npm run db:up
+npm run build
+sudo cp deploy/moc-nhien.service /etc/systemd/system/   # sửa User và WorkingDirectory
+sudo systemctl daemon-reload && sudo systemctl enable --now moc-nhien
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/moc-nhien  # sửa tên miền
+sudo ln -s /etc/nginx/sites-available/moc-nhien /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d ten-mien-cua-ban
+```
+
+`TRUST_PROXY=loopback` (mặc định) cho phép Node đọc IP thật của khách từ Nginx
+chạy cùng máy. Nếu dùng thêm Cloudflare, đặt `TRUST_PROXY=2`. Khi cập nhật code:
+`git pull && npm ci && npm run build && sudo systemctl restart moc-nhien`.
+
+Nhớ sao lưu định kỳ cơ sở dữ liệu MySQL (volume `mysql_data`) và thư mục
+`public/uploads` chứa ảnh món ăn tải lên.

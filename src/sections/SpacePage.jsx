@@ -1,4 +1,13 @@
 import CommentsSection from "./CommentsSection.jsx";
+import { Photo, PhotoCredits } from "../components/Photo.jsx";
+import { PHOTOS } from "../photos.js";
+
+const SPACE_CORNERS = [
+  { title: "Góc cửa sổ", text: "Đón ánh sáng dịu, đọc vài trang sách hoặc bắt đầu ngày mới.", photo: PHOTOS.sunlitWindow },
+  { title: "Bàn chuyện trò", text: "Gặp một người bạn, gọi món quen và để câu chuyện thong thả.", photo: PHOTOS.friendsTalking },
+  { title: "Góc đọc sách", text: "Bàn nhỏ yên tĩnh cho những buổi đọc sách hay làm việc.", photo: PHOTOS.bookAndCoffee },
+  { title: "Hiên ngoài trời", text: "Cây xanh, gió nhẹ và một ly mát cho buổi chiều Hà Nội.", photo: PHOTOS.patio },
+];
 
 export default function SpacePage() {
   return (
@@ -23,11 +32,12 @@ export default function SpacePage() {
             </p>
           </div>
           <div className="intro-photo-wrap">
-            <img
+            <Photo
               className="intro-photo"
-              src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1100&q=85"
-              alt="Góc không gian quán cà phê Mộc Nhiên"
-              loading="lazy"
+              photo={PHOTOS.eveningLights}
+              alt="Không gian quán ấm áp dưới ánh đèn vàng"
+              sizes="(max-width: 760px) 100vw, 50vw"
+              loading="eager"
             />
           </div>
         </div>
@@ -43,26 +53,16 @@ export default function SpacePage() {
             <span className="eyebrow">Một nơi cho nhiều nhịp riêng</span>
             <h2 id="space-moments-heading">Chọn góc hợp với khoảnh khắc của bạn.</h2>
           </header>
-          <div className="space-moments-grid">
-            <article>
-              <img
-                src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1000&q=85"
-                alt="Bàn cạnh cửa sổ trong quán cà phê"
-                loading="lazy"
-              />
-              <h3>Góc cửa sổ</h3>
-              <p>Đón ánh sáng dịu, đọc vài trang sách hoặc bắt đầu ngày mới.</p>
-            </article>
-            <article>
-              <img
-                src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=85"
-                alt="Bàn cà phê ấm cúng dành cho buổi trò chuyện"
-                loading="lazy"
-              />
-              <h3>Bàn chuyện trò</h3>
-              <p>Gặp một người bạn, gọi món quen và để câu chuyện thong thả.</p>
-            </article>
+          <div className="space-moments-grid is-four">
+            {SPACE_CORNERS.map((corner) => (
+              <article key={corner.title}>
+                <Photo photo={corner.photo} sizes="(max-width: 760px) 100vw, 50vw" width={1200} />
+                <h3>{corner.title}</h3>
+                <p>{corner.text}</p>
+              </article>
+            ))}
           </div>
+          <PhotoCredits photos={[PHOTOS.eveningLights, ...SPACE_CORNERS.map((corner) => corner.photo)]} />
         </div>
       </section>
       <CommentsSection />

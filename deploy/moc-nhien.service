@@ -1,0 +1,26 @@
+# systemd giữ ứng dụng luôn chạy và tự khởi động lại khi VPS reboot.
+# Sao chép vào /etc/systemd/system/moc-nhien.service, sửa User và
+# WorkingDirectory, rồi chạy:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now moc-nhien
+#   journalctl -u moc-nhien -f    # xem log
+
+[Unit]
+Description=Mộc Nhiên Coffee (Node.js)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/home/deploy/f4corp
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server/index.js --production
+Restart=always
+RestartSec=5
+# Chạy MỘT tiến trình duy nhất: giới hạn đăng nhập và Socket.IO lưu trong bộ nhớ.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

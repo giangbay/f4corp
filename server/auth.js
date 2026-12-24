@@ -234,6 +234,62 @@ function getPasswordResetUrl(token) {
   return resetUrl.toString();
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildPasswordResetHtml(name, resetLink) {
+  const safeName = escapeHtml(name);
+  const safeLink = escapeHtml(resetLink);
+  return `<!doctype html>
+<html lang="vi">
+  <body style="margin:0;padding:0;background:#f5efe5;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5efe5;padding:32px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fffdf8;border:1px solid #e5d9ca;">
+            <tr>
+              <td style="padding:28px 36px 20px;border-bottom:1px solid #e5d9ca;font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#332a22;">
+                <span style="display:inline-block;width:34px;height:34px;line-height:32px;border:1px solid #c9b8a3;border-radius:50%;text-align:center;font-style:italic;color:#465b43;margin-right:10px;">m</span>Mộc Nhiên 448
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px 36px 8px;font-family:Arial,Helvetica,sans-serif;color:#332a22;">
+                <p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#b66a43;font-weight:bold;">Đặt lại mật khẩu</p>
+                <h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.25;color:#332a22;">Xin chào ${safeName},</h1>
+                <p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#5f554b;">Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản Mộc Nhiên của bạn. Bấm nút bên dưới để chọn mật khẩu mới.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:12px 36px 8px;">
+                <a href="${safeLink}" style="display:inline-block;background:#465b43;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;padding:14px 26px;">Đặt mật khẩu mới →</a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 36px 30px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#766b60;">
+                <p style="margin:0 0 12px;">Liên kết chỉ dùng được <strong style="color:#332a22;">một lần</strong> và hết hạn sau <strong style="color:#332a22;">15 phút</strong>.</p>
+                <p style="margin:0 0 12px;">Nếu nút không bấm được, hãy sao chép đường dẫn sau vào trình duyệt:<br><a href="${safeLink}" style="color:#b66a43;word-break:break-all;">${safeLink}</a></p>
+                <p style="margin:0;">Nếu bạn không yêu cầu đổi mật khẩu, hãy bỏ qua email này — mật khẩu hiện tại vẫn giữ nguyên.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 36px;background:#efe3d2;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#766b60;">
+                Mộc Nhiên 448 · 448 Tây Sơn, Đống Đa, Hà Nội · Mỗi ngày 07:00–22:00
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
 async function sendPasswordResetEmail(user, resetLink, mailConfig) {
   if (!mailConfig) {
     console.log(`[DEV] Reset password link for ${user.email}: ${resetLink}`);
@@ -253,6 +309,7 @@ async function sendPasswordResetEmail(user, resetLink, mailConfig) {
       "",
       "Nếu bạn không yêu cầu thay đổi mật khẩu, hãy bỏ qua email này.",
     ].join("\n"),
+    html: buildPasswordResetHtml(user.name, resetLink),
   });
 }
 
@@ -268,6 +325,9 @@ export async function requestPasswordReset(email) {
   }
 
   const mailConfig = getPasswordResetMailConfig();
+  // Kiểm tra cấu hình URL trước khi tra cứu người dùng, để lỗi cấu hình
+  // xảy ra giống nhau với mọi email và không làm lộ email nào đã đăng ký.
+  getPasswordResetUrl("config-check");
   const now = Date.now();
   await execute(
     "DELETE FROM password_resets WHERE used = 1 OR expires_at <= ?",
@@ -297,19 +357,21 @@ export async function requestPasswordReset(email) {
     [user.id, tokenHash, expiresAt, now],
   );
 
-  try {
-    await sendPasswordResetEmail(
-      user,
-      getPasswordResetUrl(rawToken),
-      mailConfig,
-    );
-  } catch (error) {
-    await execute(
-      "UPDATE password_resets SET used = 1 WHERE token_hash = ?",
-      [tokenHash],
-    );
-    throw error;
-  }
+  // Gửi email chạy nền: phản hồi trả về ngay và giống hệt nhau dù email có
+  // tồn tại hay không, kể cả khi máy chủ SMTP chậm hoặc đang lỗi.
+  sendPasswordResetEmail(user, getPasswordResetUrl(rawToken), mailConfig).catch(
+    async (error) => {
+      console.error(`Could not send the password reset email to user ${user.id}.`, error);
+      try {
+        await execute(
+          "UPDATE password_resets SET used = 1 WHERE token_hash = ?",
+          [tokenHash],
+        );
+      } catch (cleanupError) {
+        console.error("Could not invalidate the unsent reset token.", cleanupError);
+      }
+    },
+  );
 
   return { ok: true };
 }
