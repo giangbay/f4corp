@@ -1,6 +1,7 @@
 // Turns Claude Code transcript lines (.jsonl) into a short, readable conversation.
 import { open, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { contentIn, isLateWord, pictureIn, picturesSaid } from './pictures.mjs';
 
 const MAX_ITEMS = 80;
 const MAX_STEPS = 400;
@@ -109,11 +110,12 @@ export class Conversation {
   #count = { steps: 0, failed: 0 };
   #pending = new Map();
 
-  push(record) {
+  /** @param where {number} the byte where the record starts, to find its pictures again */
+  push(record, where = 0) {
     if (!record || typeof record !== 'object') return;
     if (record.type === 'custom-title') { this.title = record.customTitle || this.title; return; }
     if (record.type === 'ai-title') { this.aiTitle = record.aiTitle || this.aiTitle; return; }
-    if (record.type !== 'user' && record.type !== 'assistant') return;
+    if (record.type !== 'user' && record.type !== 'assistant' && !isLateWord(record)) return;
     if (record.isSidechain) return;
 
     if (record.cwd) this.cwd = record.cwd;
@@ -121,13 +123,13 @@ export class Conversation {
     const at = Date.parse(record.timestamp) || this.lastAt;
     this.lastAt = Math.max(this.lastAt, at);
 
-    const content = record.message?.content;
+    const content = contentIn(record);
     const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : content ?? [];
-    if (record.type === 'user') this.#fromUser(record, blocks, at);
-    else this.#fromClaude(record, blocks, at);
+    if (record.type === 'assistant') this.#fromClaude(record, blocks, at);
+    else this.#fromUser(record, blocks, at, where);
   }
 
-  #fromUser(record, blocks, at) {
+  #fromUser(record, blocks, at, where) {
     for (const block of blocks) {
       if (block.type !== 'tool_result') continue;
       const item = this.#pending.get(block.tool_use_id)?.item;
@@ -139,7 +141,8 @@ export class Conversation {
       this.#pending.delete(block.tool_use_id);
     }
     if (record.isMeta || record.isCompactSummary) return;
-    if (record.origin && record.origin.kind !== 'human') return;
+    const origin = record.origin ?? record.attachment?.origin;
+    if (origin && origin.kind !== 'human') return;
 
     const text = cleanRequest(blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n'));
     if (text.startsWith('[Request interrupted')) {
@@ -148,14 +151,16 @@ export class Conversation {
       return;
     }
     const pictures = blocks.filter((b) => b.type === 'image').length;
-    const shown = text || (pictures ? `(${pictures} ảnh)` : '');
+    const shown = text || picturesSaid(pictures);
     if (!shown) return;
-    this.#dropPending(at);
-    this.#files.clear();
-    this.#count = { steps: 0, failed: 0 };
-    this.request = clip(shown, 600);
-    this.reply = '';
-    this.#add({ who: 'you', text: clip(shown, 4000), at });
+    if (!isLateWord(record)) { // a word in the middle of a job adds to it; the job and its running steps go on
+      this.#dropPending(at);
+      this.#files.clear();
+      this.#count = { steps: 0, failed: 0 };
+      this.request = clip(shown, 600);
+      this.reply = '';
+    }
+    this.#add({ who: 'you', text: clip(shown, 4000), at, ...(pictures ? { pictures, where } : {}) });
   }
 
   #fromClaude(record, blocks, at) {
@@ -266,19 +271,37 @@ export class TranscriptTail {
     this.#offset = from + got;
 
     const data = Buffer.concat([this.#rest, chunk.subarray(0, got)]);
+    const origin = from - this.#rest.length;
     let start = dropFirstLine ? data.indexOf(10) + 1 : 0;
     for (let end = data.indexOf(10, start); end !== -1; end = data.indexOf(10, start)) {
-      this.#line(data.subarray(start, end));
+      this.#line(data.subarray(start, end), origin + start);
       start = end + 1;
     }
     this.#rest = Buffer.from(data.subarray(start));
   }
 
-  #line(bytes) {
+  /** Pictures stay on disk until someone looks at them. Only messages in the conversation can be asked for. */
+  async picture(where, index) {
+    if (!this.conversation.items.some((i) => i.where === where && index < i.pictures)) return null;
+    const handle = await open(this.#file, 'r');
+    try {
+      const chunks = [];
+      for (let at = where; ;) {
+        const { bytesRead, buffer } = await handle.read(Buffer.alloc(1 << 20), 0, 1 << 20, at);
+        const end = buffer.subarray(0, bytesRead).indexOf(10);
+        chunks.push(buffer.subarray(0, end < 0 ? bytesRead : end));
+        if (end >= 0 || !bytesRead) break;
+        at += bytesRead;
+      }
+      return pictureIn(JSON.parse(Buffer.concat(chunks).toString('utf8')), index);
+    } finally { await handle.close(); }
+  }
+
+  #line(bytes, where) {
     // API request dumps are huge and carry nothing we show.
     if (!bytes.length || bytes.subarray(0, 32).includes('"api-request')) return;
     let record;
     try { record = JSON.parse(bytes.toString('utf8')); } catch { return; }
-    this.conversation.push(record);
+    this.conversation.push(record, where);
   }
 }

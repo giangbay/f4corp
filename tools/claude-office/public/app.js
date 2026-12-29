@@ -1,5 +1,7 @@
 import { openChat } from '/chat.js';
 import { drawRoof, drawScene, drawSign } from '/scene.js';
+import { showPictures } from '/pictures.js';
+import { openStaff, seedOf } from '/staff.js';
 
 const STATES = {
   busy: 'Đang làm việc',
@@ -188,6 +190,7 @@ function buildOffice(id) {
   const parts = {
     plate: el('span.plate'),
     open: button('button.door', () => enter(id)),
+    keeper: el('p.keeper'),
     state: el('p.state'),
     scene: el('div.scene'),
     reply: el('p'),
@@ -197,7 +200,7 @@ function buildOffice(id) {
   parts.bubble = el('div.bubble', parts.reply);
   const display = buildDisplay();
   const node = el('li.office',
-    el('div.glass', parts.plate, el('h3', parts.open), parts.state),
+    el('div.glass', parts.plate, el('div.who', el('h3', parts.open), parts.keeper), parts.state),
     el('div.room', display.node, el('div.stage', parts.scene, parts.bubble)),
     el('div.brief', parts.request, parts.tally));
   // The whole pod is one door, so it is the pod that hears the pointer.
@@ -213,6 +216,8 @@ function updateOffice(office, room) {
   setText(parts.plate, String(room.number));
   setText(parts.open, room.name);
   setText(parts.state, stateLine(room));
+  setText(parts.keeper, people.inCharge(room));
+  parts.keeper.hidden = !parts.keeper.textContent;
 
   updateDisplay(office.display, room);
   setText(parts.reply, room.reply ?? '');
@@ -229,8 +234,11 @@ function updateOffice(office, room) {
     parts.tally.replaceChildren(...counts.filter(Boolean).map(([kind, text]) => el(`span${kind}`, text)));
   }
 
-  if (before.state !== room.state || before.number !== room.number) {
-    parts.scene.innerHTML = drawScene(room.state, Math.floor(room.number / 100) + (room.number % 100));
+  if (before.state !== room.state || before.number !== room.number || before.staff !== room.staff) {
+    // The same face and shirt as on the staff wall downstairs.
+    const seed = room.staff ? seedOf(room.staff) : Math.floor(room.number / 100) + (room.number % 100);
+    parts.scene.dataset.paint = room.staff ? seed % PAINTS : room.number % PAINTS;
+    parts.scene.innerHTML = drawScene(room.state, seed);
   }
   // The light strip runs once along the ceiling for every new thing Claude does.
   if (before.revision !== undefined && before.revision !== room.revision && room.state === 'busy') {
@@ -249,7 +257,11 @@ function buildDarkRoom(id) {
 function updateDarkRoom({ parts }, room) {
   setText(parts.number, String(room.number));
   setText(parts.name, room.name);
-  setText(parts.time, stateLine(room));
+  setText(parts.time, darkLine(room));
+}
+function darkLine(room) {
+  const person = people.get(room.staff);
+  return person ? `${stateLine(room)}, ${person.name} phụ trách` : stateLine(room);
 }
 
 // ── The tower ───────────────────────────────────────────────────────────────
@@ -273,8 +285,9 @@ function keep(map, room, build, update) {
 
 const URGENCY = ['waiting', 'busy', 'idle'];
 let current = null;
-function render({ home, floors, feed }) {
-  current = { home, floors, feed };
+function render({ home, floors, feed, staff, hr }) {
+  current = { home, floors, feed, staff, hr };
+  people.update(staff, hr, floors);
   const byNumber = new Map(floors.map((f) => [f.floor, f]));
   const everyone = floors.flatMap((f) => f.rooms);
   roomById.clear();
@@ -282,6 +295,7 @@ function render({ home, floors, feed }) {
   const order = [];
 
   for (let number = Math.max(home, ...byNumber.keys()); number >= 1; number -= 1) {
+    if (number === hr?.floor) { order.push(people.storey); continue; }
     if (!storeys.has(number)) storeys.set(number, buildStorey(number));
     const { node, parts } = storeys.get(number);
     const floor = byNumber.get(number);
@@ -430,7 +444,7 @@ async function refreshVisit() {
     visit.dataset.state = 'idle';
     setText($('visit-number'), floor ? `Tầng ${floor.floor}` : 'Mới');
     setText($('visit-name'), 'Phiên mới');
-    setText($('visit-state'), floor ? `Ở dự án ${floor.name}` : 'Claude đang tới phòng');
+    setText($('visit-state'), (floor && people.hrDoing()) || (floor ? `Ở dự án ${floor.name}` : 'Đang tới phòng'));
     $('visit-more').hidden = true;
     chat.update(null);
     drawTalk();
@@ -469,7 +483,9 @@ function talkLine(item) {
     setSign(sign, item.kind ?? 'other');
     line.append(sign);
   }
-  line.append(el('p', item.text));
+  const shots = item.shots ?? Array.from({ length: item.pictures ?? 0 }, (_, i) => `/api/picture/${encodeURIComponent(visiting)}/${item.where}/${i}`);
+  if (shots.length) line.append(showPictures({ el, button }, shots));
+  if (!shots.length || item.text !== `(${shots.length} ảnh)`) line.append(el('p', item.text));
   if (item.failed) line.append(el('em', 'không thành công'));
   else if (item.who === 'tool' && item.end - item.at >= 1000) line.append(el('span.took', clock(item.end - item.at)));
   else if (item.who === 'tool' && item.kind && !item.end && talkItems.working) line.append(el('span.took', item.kind === 'ask' || talkItems.waiting ? 'chờ bạn' : 'đang chạy'));
@@ -493,14 +509,15 @@ function drawTalk(room) {
   if (first || atEnd || chat.justSent()) talk.scrollTop = talk.scrollHeight;
 }
 
+const people = openStaff({ el, button, setText, arrange, enter: (id) => enter(id), order: (...args) => chat.order(...args), allowed: () => chat.allowed });
 const chat = openChat({
-  el, button, setText,
+  el, button, setText, people,
   follow,
   redraw: () => { if (visiting) drawTalk(roomById.get(visiting)); },
 });
 
 $('visit-close').addEventListener('click', leave);
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape') leave(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !document.querySelector('dialog[open]')) leave(); });
 
 // ── Every second: clocks tick and the displays move on ──────────────────────
 
@@ -525,7 +542,7 @@ function everySecond() {
     }
     drawSteps(display.parts.chart);
   }
-  for (const [id, { parts }] of darkRooms) setText(parts.time, stateLine(roomById.get(id)));
+  for (const [id, { parts }] of darkRooms) setText(parts.time, darkLine(roomById.get(id)));
   const room = visiting && roomById.get(visiting);
   if (room) setText($('visit-state'), stateLine(room));
   else if (visiting) refreshVisit();

@@ -27,8 +27,9 @@ export function startFolder(cwd, transcript) {
 
 export class Building {
   /** @param saved {{floors?: Record<string, number>, rooms?: Record<string, number>}} */
-  constructor(saved, homeFolder, homeFloor) {
-    this.floors = { ...saved?.floors };
+  constructor(saved, homeFolder, homeFloor, reserved = []) {
+    this.reserved = reserved; // floors no project may take
+    this.floors = Object.fromEntries(Object.entries(saved?.floors ?? {}).filter(([, floor]) => !reserved.includes(floor)));
     this.rooms = { ...saved?.rooms };
     this.homeFloor = homeFloor;
     this.floors[projectKey(homeFolder)] ??= homeFloor;
@@ -38,7 +39,7 @@ export class Building {
   floorOf(cwd) {
     const key = projectKey(cwd);
     if (this.floors[key]) return this.floors[key];
-    const taken = new Set([...Object.values(this.floors), this.homeFloor]);
+    const taken = new Set([...Object.values(this.floors), this.homeFloor, ...this.reserved]);
     let floor = this.homeFloor - 1;
     while (floor >= 1 && taken.has(floor)) floor -= 1;
     if (floor < 1) {

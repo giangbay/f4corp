@@ -81,6 +81,21 @@ test('thông báo hệ thống và trợ lý phụ không bị coi là lời ng�
   assert.equal(c.items.length, 1);
 });
 
+test('tin nhắn gửi khi Claude đang làm dở vẫn hiện là lời bạn, việc đang giao và bước đang chạy giữ nguyên', () => {
+  const c = new Conversation();
+  const late = (prompt, extra) => ({ type: 'attachment', timestamp: '2026-12-25T00:00:07Z', attachment: { type: 'queued_command', commandMode: 'prompt', prompt, ...extra } });
+  c.push(user('làm trang quán'));
+  c.push(claude(call('a', 'Bash', { command: 'npm test' })));
+  c.push(late('nhanh lên'));
+  c.push(late([{ type: 'text', text: 'sao rồi?' }], { origin: { kind: 'human' } }));
+  c.push(late('việc nền xong', { commandMode: 'task-notification', origin: { kind: 'task-notification' } }));
+  c.push({ type: 'attachment', attachment: { type: 'file' } });
+  assert.deepEqual(c.items.filter((i) => i.who === 'you').map((i) => i.text), ['làm trang quán', 'nhanh lên', 'sao rồi?']);
+  assert.equal(c.request, 'làm trang quán');
+  assert.equal(c.tally.steps, 1);
+  assert.equal(c.doing[0].kind, 'run');
+});
+
 test('việc ghi sổ nội bộ không hiện ra', () => {
   assert.equal(describeTool('mcp__ccd_turn__update_plan', {}), null);
   assert.equal(describeTool('mcp__x__list_files', {}), 'Dùng công cụ list files');

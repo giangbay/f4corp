@@ -10,8 +10,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Building, projectFolder, projectName, startFolder } from './lib/building.mjs';
 import { HostedClaude, MODES, findClaude } from './lib/claude.mjs';
+import { HR_TEAM, askHr, assignAll, draftFor, hrRuns, pickFor } from './lib/hr.mjs';
 import { officeKey, refuse } from './lib/key.mjs';
+import { checkPictures, picturesSaid } from './lib/pictures.mjs';
 import { PORTS } from './lib/ports.mjs';
+import { Roster } from './lib/roster.mjs';
+import { hire, readStaff, tidyCandidate } from './lib/staff.mjs';
 import { TranscriptTail } from './lib/transcript.mjs';
 import { inTurn } from './lib/turns.mjs';
 import { codeVersion } from './lib/version.mjs';
@@ -19,8 +23,11 @@ import { codeVersion } from './lib/version.mjs';
 const TOOL_DIR = path.dirname(fileURLToPath(import.meta.url));
 const HOME_PROJECT = path.resolve(TOOL_DIR, '..', '..');
 const HOME_FLOOR = 4;
+const HR_FLOOR = 1;
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude');
 const PLAN_FILE = path.join(TOOL_DIR, 'building.json');
+const STAFFING_FILE = path.join(TOOL_DIR, 'staffing.json');
+const STAFF_DIR = path.join(CLAUDE_DIR, 'agents');
 
 const TICK = 1000;
 const SETTLE = 150;
@@ -29,7 +36,11 @@ const FEED_LENGTH = 40;
 const HOSTED_IDLE_FOR = 15 * 60_000; // then Claude goes home; the next message calls it back
 const START_WITHIN = 60_000;
 const LONGEST_MESSAGE = 50_000;
+const HEAVIEST_ORDER = 24 * 1024 * 1024; // a message with all its pictures
 const DRAFT_EVERY = 60;
+const HR_RESTS_FOR = 10 * 60_000; // after HR could not answer, or left someone out
+const ROOMS_AT_ONCE = 20;
+const REQUESTS_READ = 6;
 const LOOK_FOR_CLOSED_EVERY = 10_000;
 const CLOSED_FOR_AT_MOST = 7 * 24 * 3600_000;
 const CLOSED_PER_FLOOR = 4;
@@ -75,7 +86,7 @@ async function openSessions() {
   await Promise.all(names.filter((n) => /^\d+\.json$/.test(n)).map(async (name) => {
     let record;
     try { record = JSON.parse(await readFile(path.join(dir, name), 'utf8')); } catch { return; }
-    if (!Number.isInteger(record.pid) || !record.sessionId || !record.cwd) return;
+    if (!Number.isInteger(record.pid) || !record.sessionId || !record.cwd || hrRuns.has(record.pid)) return;
     if (!isAlive(record.pid) || !(await isSameProcess(record.pid, record.procStart))) return;
     const other = found.get(record.sessionId);
     if (!other || other.updatedAt < record.updatedAt) found.set(record.sessionId, record);
@@ -114,26 +125,93 @@ async function follow(id) {
 
 // ── The building ────────────────────────────────────────────────────────────
 
-const plan = await readFile(PLAN_FILE, 'utf8').then(JSON.parse).catch((error) => {
-  if (error.code !== 'ENOENT') warn('building.json không đọc được, xếp lại phòng từ đầu', error);
+const kept = (file, otherwise) => readFile(file, 'utf8').then(JSON.parse).catch((error) => {
+  if (error.code !== 'ENOENT') warn(`${path.basename(file)} không đọc được, ${otherwise}`, error);
   return {};
 });
+const plan = await kept(PLAN_FILE, 'xếp lại phòng từ đầu');
 // A project whose folder is gone gives its floor back.
 plan.floors = Object.fromEntries(Object.entries(plan.floors ?? {}).filter(([folder]) => existsSync(folder)));
 const building = new Building(
   plan,
   HOME_PROJECT,
   HOME_FLOOR,
+  [HR_FLOOR],
 );
-let savedPlan = '';
-async function savePlan() {
-  const plan = `${JSON.stringify(building, null, 2)}\n`;
-  if (plan === savedPlan) return;
-  savedPlan = plan;
+function keeper(file, thing) {
+  let saved = '';
+  return async () => {
+    const text = `${JSON.stringify(thing, null, 2)}\n`;
+    if (text === saved) return;
+    saved = text;
+    try {
+      await writeFile(`${file}.tmp`, text);
+      await rename(`${file}.tmp`, file);
+    } catch (error) { warn(`Không lưu được ${path.basename(file)}`, error); }
+  };
+}
+const savePlan = keeper(PLAN_FILE, building);
+
+// ── HR: who works here, and who looks after which room ──────────────────────
+
+const roster = new Roster(await kept(STAFFING_FILE, 'phân công lại từ đầu'));
+const saveRoster = keeper(STAFFING_FILE, roster);
+const hrDoing = Object.fromEntries(HR_TEAM.map((m) => [m.id, '']));
+let staff = [];
+let staffMetAt = 0;
+let assigning = false;
+let hrRestsUntil = 0;
+
+async function meetStaff() {
+  if (Date.now() - staffMetAt < 2 * TICK) return;
+  staffMetAt = Date.now();
+  staff = await readStaff(STAFF_DIR);
+  if (staff.length) roster.dismissMissing(staff);
+}
+const personFor = (session) => staff.find((p) => p.id === roster.who(session));
+
+async function atHr(member, doing, work) {
+  const command = await findClaude();
+  if (!command) throw new Error('Không tìm thấy Claude Code trên máy.');
+  hrDoing[member] = doing;
+  look();
+  try { return await work((question) => askHr(command, question)); } finally { hrDoing[member] = ''; look(); }
+}
+
+const requestsOf = (talk) => talk.items.filter((i) => i.who === 'you').slice(-REQUESTS_READ).map((i) => i.text);
+
+/** Every session gets someone in charge, also those opened elsewhere. All in one question, once per session. */
+function findSomeoneFor(people) {
+  const rooms = people.filter((p) => roster.who(p.id) === undefined && p.talk?.request).slice(0, ROOMS_AT_ONCE)
+    .map((p) => ({ id: p.id, name: p.name, project: projectName(p.cwd), requests: requestsOf(p.talk), reply: p.talk.reply }));
+  if (!rooms.length || !staff.length || assigning || !viewers.size || Date.now() < hrRestsUntil) return;
+  assigning = true;
+  atHr('lead', `Đang chọn người cho ${rooms.length} phòng`, (ask) => assignAll(rooms, staff, ask)).then((chosen) => {
+    for (const [id, who] of chosen) if (roster.who(id) === undefined) roster.assign(id, who, 'hr');
+    if (chosen.size < rooms.length) throw new Error(`còn ${rooms.length - chosen.size} phòng chưa có câu trả lời`);
+  }).catch((error) => {
+    warn('Phòng Nhân sự chưa chia xong người', error);
+    hrRestsUntil = Date.now() + HR_RESTS_FOR;
+  }).finally(() => { assigning = false; look(); });
+}
+
+/** Nobody here can do this job: here is who we could take on. */
+class NeedsHire extends Error { constructor(candidate) { super('Cần tuyển người'); this.candidate = candidate; } }
+
+const draft = async (job) => tidyCandidate(await atHr('recruiter', 'Đang soạn hồ sơ người mới', (ask) => draftFor(job, staff, ask)), staff);
+
+/** HR trouble never holds up the work: then the session simply starts without anyone in charge. */
+async function appoint(job) {
+  if (!staff.length) return undefined;
   try {
-    await writeFile(`${PLAN_FILE}.tmp`, plan);
-    await rename(`${PLAN_FILE}.tmp`, PLAN_FILE);
-  } catch (error) { warn('Không lưu được sơ đồ phòng', error); }
+    const who = await atHr('lead', 'Đang chọn người cho việc mới', (ask) => pickFor(job, staff, ask));
+    if (who) return who;
+    throw new NeedsHire(await draft(job));
+  } catch (error) {
+    if (error instanceof NeedsHire) throw error;
+    warn('Phòng Nhân sự chưa chọn được người', error);
+    return undefined;
+  }
 }
 
 const SOURCES = { 'sdk-cli': 'Chương trình khác', 'claude-vscode': 'VS Code', 'claude-desktop': 'Ứng dụng Claude', cli: 'Terminal' };
@@ -202,16 +280,22 @@ function shortName(text) {
 class Refusal extends Error {}
 
 /** @returns the id of the room where the conversation goes on */
-async function say({ room, floor, text, mode }) {
-  if (typeof text !== 'string' || !text.trim()) throw new Refusal('Chưa có nội dung để gửi.');
+async function say({ room, floor, text, mode, pictures: given, staff: wanted = 'auto' }) {
+  let pictures;
+  try { pictures = checkPictures(given); } catch (error) { throw new Refusal(error.message); }
+  if (typeof text !== 'string' || !(text.trim() || pictures.length)) throw new Refusal('Chưa có nội dung để gửi.');
   if (text.length > LONGEST_MESSAGE) throw new Refusal(`Tin nhắn dài quá ${LONGEST_MESSAGE.toLocaleString('vi-VN')} ký tự.`);
   if (!Object.hasOwn(MODES, mode)) throw new Refusal('Không có cách làm việc này.');
 
   const present = hosted.get(room);
   if (present && !present.closed) {
-    present.setMode(mode);
-    present.say(text);
-    return room;
+    // Someone else takes over between two jobs, never in the middle of one.
+    if (present.busy || present.staff === (personFor(room)?.id ?? '')) {
+      present.setMode(mode);
+      present.say(text, pictures);
+      return room;
+    }
+    present.close();
   }
   if (present) await new Promise((gone) => { if (present.exited) gone(); else present.on('gone', gone); }); // on its way out: call it back after
   const place = room === undefined ? { cwd: folders.get(floor), name: '' } : known.get(room);
@@ -221,12 +305,18 @@ async function say({ room, floor, text, mode }) {
   if (!command) throw new Refusal('Không tìm thấy Claude Code trên máy. Cài tiện ích Claude Code cho VS Code rồi thử lại.');
 
   let options;
-  if (room === undefined) options = { id: randomUUID(), name: shortName(text) };
+  if (room === undefined) options = { id: randomUUID(), name: shortName(text) || 'Xem ảnh' };
   else if ((await openSessions()).has(room)) options = { id: randomUUID(), copies: room, name: `${place.name.replace(/ \(tiếp\)$/, '')} (tiếp)` };
   else options = { id: room, continues: room };
+  if (room === undefined) {
+    const who = wanted === 'auto' ? await appoint({ need: `${text} ${picturesSaid(pictures.length)}`.trim(), project: projectName(place.cwd) }) : wanted;
+    if (who !== undefined) roster.assign(options.id, who, wanted === 'auto' ? 'hr' : 'you');
+  } else if (options.copies && roster.who(room) !== undefined) roster.assign(options.id, roster.who(room), 'you');
+  const person = personFor(options.id);
+  roster.sitDown(options.id, person?.id ?? '');
   partingWords.delete(options.id);
-  const claude = host({ command, cwd: place.cwd, mode, ...options });
-  claude.say(text);
+  const claude = host({ command, cwd: place.cwd, mode, person, ...options });
+  claude.say(text, pictures);
   let late;
   try {
     await Promise.race([claude.ready, new Promise((_, no) => { late = setTimeout(() => no(new Error('Claude mở quá lâu.')), START_WITHIN); })]);
@@ -241,7 +331,36 @@ async function say({ room, floor, text, mode }) {
 const sayInTurn = inTurn(say);
 
 const ORDERS = {
-  '/api/say': async (order) => ({ id: await sayInTurn(order) }),
+  '/api/say': async (order) => {
+    await meetStaff();
+    if (order.staff && order.staff !== 'auto' && !staff.some((p) => p.id === order.staff)) throw new Refusal('Người này không còn làm ở đây.');
+    try { return { id: await sayInTurn(order) }; } catch (error) {
+      if (error instanceof NeedsHire) return { candidate: error.candidate };
+      throw error;
+    }
+  },
+  '/api/assign': async ({ room, staff: who }) => {
+    if (!known.has(room)) throw new Refusal('Không tìm thấy phòng này nữa.');
+    if (who !== '' && !staff.some((p) => p.id === who)) throw new Refusal('Người này không còn làm ở đây.');
+    roster.assign(room, who, 'you');
+    look();
+    return {};
+  },
+  '/api/draft': async ({ need }) => {
+    if (typeof need !== 'string' || !need.trim()) throw new Refusal('Hãy cho biết bạn cần người làm việc gì.');
+    try { return { candidate: await draft({ need }) }; } catch (error) { throw new Refusal(error.message); }
+  },
+  '/api/hire': async ({ candidate }) => {
+    staffMetAt = 0;
+    await meetStaff();
+    let person;
+    try { person = tidyCandidate(candidate, staff); } catch (error) { throw new Refusal(error.message); }
+    await hire(STAFF_DIR, person);
+    staffMetAt = 0;
+    await meetStaff();
+    look();
+    return { id: person.id };
+  },
   '/api/answer': async ({ room, request, allow, answers }) => {
     if (!hosted.get(room)?.answer(request, { allow: allow === true, answers })) throw new Refusal('Câu hỏi này không còn chờ nữa.');
     return {};
@@ -258,7 +377,7 @@ async function takeOrder(request, response, handle) {
     let size = 0;
     for await (const chunk of request) {
       size += chunk.length;
-      if (size > 4 * LONGEST_MESSAGE) throw new Refusal('Tin nhắn quá dài.');
+      if (size > HEAVIEST_ORDER) throw new Refusal('Tin nhắn và ảnh nặng quá, hãy gửi bớt ảnh.');
       chunks.push(chunk);
     }
     reply(200, await handle(JSON.parse(Buffer.concat(chunks).toString('utf8'))));
@@ -270,6 +389,7 @@ async function takeOrder(request, response, handle) {
 
 let lastSearch = 0;
 async function survey() {
+  await meetStaff();
   const open = await openSessions();
   const unknown = [...open.keys()].some((id) => !transcripts.has(id));
   const sinceSearch = Date.now() - lastSearch;
@@ -321,6 +441,8 @@ async function survey() {
   for (const person of people) person.floor = building.floorOf(person.cwd);
   const rooms = building.assignRooms(people);
   await savePlan();
+  findSomeoneFor(people);
+  await saveRoster();
   const watched = new Set([...open.keys(), ...recent.map(([id]) => id)]);
   for (const id of tails.keys()) if (!watched.has(id)) tails.delete(id);
 
@@ -345,6 +467,8 @@ async function survey() {
       request: p.talk?.request ?? '',
       reply: p.talk?.reply ?? '',
       route: routeOf(p.id, open.has(p.id)),
+      staff: roster.who(p.id),
+      atDesk: roster.atDesk(p.id) === roster.who(p.id),
       mode: hosted.get(p.id)?.mode,
       asks: hosted.get(p.id)?.asks ?? [],
       error: hosted.get(p.id)?.error || partingWords.get(p.id) || '',
@@ -360,7 +484,13 @@ async function survey() {
   // Open sessions first: they are what you came to see.
   const gone = (room) => (room.state === 'closed' ? 1 : 0);
   for (const f of floors.values()) f.rooms.sort((a, b) => gone(a) - gone(b) || a.number - b.number);
-  return { home: HOME_FLOOR, floors: [...floors.values()].sort((a, b) => b.floor - a.floor), feed: feedOf(people, rooms) };
+  return {
+    home: HOME_FLOOR,
+    floors: [...floors.values()].sort((a, b) => b.floor - a.floor),
+    feed: feedOf(people, rooms),
+    staff: staff.map(({ id, name, title, description }) => ({ id, name, title, description })),
+    hr: { floor: HR_FLOOR, team: HR_TEAM.map((m) => ({ ...m, doing: hrDoing[m.id] })) },
+  };
 }
 
 // ── Web page and live updates ───────────────────────────────────────────────
@@ -370,6 +500,8 @@ const PAGES = {
   '/app.js': ['app.js', 'text/javascript'],
   '/chat.js': ['chat.js', 'text/javascript'],
   '/scene.js': ['scene.js', 'text/javascript'],
+  '/pictures.js': ['pictures.js', 'text/javascript'],
+  '/staff.js': ['staff.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
   '/office.ico': ['office.ico', 'image/x-icon'],
 };
@@ -422,6 +554,13 @@ const server = http.createServer(async (request, response) => {
     const tail = tails.get(pathname.slice('/api/talk/'.length));
     response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
       .end(JSON.stringify({ items: tail?.conversation.items ?? [] }));
+    return;
+  }
+  const asked = /^\/api\/picture\/([\w-]+)\/(\d{1,15})\/(\d{1,3})$/.exec(pathname);
+  if (asked) {
+    const picture = await tails.get(asked[1])?.picture(Number(asked[2]), Number(asked[3])).catch(() => null);
+    if (!picture) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { 'Content-Type': picture.type, 'Cache-Control': 'private, max-age=86400' }).end(picture.bytes);
     return;
   }
   response.writeHead(404).end();

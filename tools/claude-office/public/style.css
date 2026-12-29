@@ -125,7 +125,9 @@ h2 { font: 700 18px/1.25 var(--sign); overflow-wrap: anywhere; }
 
 .glass { display: flex; align-items: center; padding: 11px 16px; gap: 12px; }
 .plate { flex: none; padding: 5px 8px 4px; border-radius: 6px; background: var(--graphite); color: #fff; font: 600 16px/1 var(--sign); font-variant-numeric: tabular-nums; }
-h3 { min-width: 0; flex: 1; font: 650 17px/1.25 var(--sign); }
+h3 { font: 650 17px/1.25 var(--sign); }
+.who { min-width: 0; flex: 1; }
+.keeper { font-size: 14px; color: var(--ink-2); }
 .door { display: -webkit-box; overflow: hidden; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .door::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; }
 .door:focus-visible { outline: none; }
@@ -241,6 +243,31 @@ h3 { min-width: 0; flex: 1; font: 650 17px/1.25 var(--sign); }
 .name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .time { font-size: 13px; color: #b9c6ca; }
 
+/* ── HR floor: the team at their desks, everyone else on the staff wall ── */
+.hr .floor { display: grid; gap: 16px; }
+.hr-team { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.hr-team li, .badge { display: grid; align-items: center; gap: 2px 14px; grid-template-columns: auto minmax(0, 1fr); }
+.hr-team li { padding: 12px 16px; border-left: 5px solid var(--free); background: var(--graphite); color: var(--on-dark); }
+.hr-team .working { border-color: var(--busy); }
+.hr-team p { font-size: 14px; color: var(--on-dark-2); }
+.hr-team .working .doing-now { color: #7fe6cb; font-weight: 600; }
+.face { width: 60px; height: 60px; overflow: hidden; border-radius: 50%; background: #c3d3d0; }
+.face svg { display: block; width: 100%; height: 100%; }
+.staff { display: grid; gap: 10px 22px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.badge { padding: 10px 0; border-top: 1px solid var(--concrete-2); align-items: start; }
+.badge .title { font-size: 14px; color: var(--ink-2); }
+.duties { display: flex; flex-wrap: wrap; align-items: center; margin-top: 6px; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.duties button { padding: 5px 9px 4px; border: 0; border-radius: 6px; background: var(--graphite); color: #fff; font: 600 15px/1 var(--sign); }
+.duties button:hover { background: #47565f; }
+
+.recruit { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 22px 24px; margin: auto; border: 0; border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 30px 80px rgb(8 18 32 / 55%); }
+.recruit::backdrop { background: rgb(12 20 28 / 55%); }
+.recruit h2 { margin-bottom: 12px; font-size: 21px; }
+.recruit label { display: block; margin-bottom: 6px; }
+.recruit textarea { display: block; width: 100%; padding: 10px 13px; border: 1px solid #93a29d; border-radius: 10px; font: inherit; resize: vertical; }
+.recruit .trouble { margin: 10px 0 0; }
+.ask .does { margin-top: 4px; color: var(--ink-2); }
+
 /* ── Live feed ── */
 .feed, .visit { position: sticky; top: 82px; display: flex; flex-direction: column; overflow: hidden; height: calc(100vh - 100px); border-radius: 14px; background: var(--plaster); box-shadow: 0 20px 50px -14px rgb(8 18 32 / 45%); }
 .feed.missing, .visiting .feed { display: none; }
@@ -270,6 +297,11 @@ body:not(.visiting) .site:has(.feed.missing) { grid-template-columns: minmax(0, 
 #visit-state { grid-column: 1 / 3; justify-self: start; padding: 4px 11px; border-radius: 999px; background: #3a464d; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .visit[data-state="busy"] #visit-state { background: var(--busy); color: #06241b; }
 .visit[data-state="waiting"] #visit-state { background: var(--call); color: #25100a; }
+.charge { display: grid; align-items: center; grid-column: 1 / -1; gap: 4px 10px; grid-template-columns: auto minmax(0, 1fr); font-size: 14px; }
+.charge label { color: var(--on-dark-2); }
+#keeper { min-width: 0; height: 34px; padding: 0 8px; border: 1px solid #5d6c74; border-radius: 8px; background: var(--graphite-2); color: var(--on-dark); font: inherit; }
+#keeper:focus-visible { outline-color: #fff; }
+#handover { grid-column: 2; color: #ffd0bf; }
 #visit-more { justify-self: end; font-size: 14px; }
 #visit-more[open] { grid-column: 1 / -1; justify-self: stretch; }
 #visit-more summary { width: fit-content; padding: 4px 2px; margin-left: auto; color: var(--on-dark-2); cursor: pointer; }
@@ -298,6 +330,14 @@ body:not(.visiting) .site:has(.feed.missing) { grid-template-columns: minmax(0, 
 .on-the-way.claude p::after { content: ""; display: inline-block; width: 8px; height: 15px; margin-left: 3px; background: var(--busy); vertical-align: -2px; animation: think 1s infinite; }
 .talk .note { align-self: center; color: var(--ink-2); font-size: 14px; }
 
+.shots { display: flex; flex-wrap: wrap; margin-block: 5px; gap: 6px; }
+.shots button { height: 132px; max-width: 100%; padding: 0; overflow: hidden; border: 1px solid rgb(29 39 46 / 25%); border-radius: 9px; background: #fff; cursor: zoom-in; }
+.shots img { display: block; min-width: 60px; max-width: 100%; height: 130px; object-fit: cover; }
+.viewer { max-width: 96vw; max-height: 96vh; padding: 0; margin: auto; overflow: visible; border: 0; background: none; }
+.viewer::backdrop { background: rgb(12 20 28 / 82%); }
+.viewer img { display: block; max-width: 96vw; max-height: 94vh; border-radius: 6px; background: #fff; }
+.viewer button { position: absolute; top: 10px; right: 10px; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--graphite); color: #fff; font-weight: 650; }
+
 /* ── Chat: what Claude wants to know, then your message ── */
 .compose, .asks:not(:empty) { flex: none; padding: 12px 16px 14px; border-top: 1px solid #ccd6d2; background: #fff; }
 .asks:not(:empty) { overflow: auto; max-height: 62%; border-top: 4px solid var(--call); }
@@ -316,9 +356,15 @@ input.other { width: 100%; padding: 8px 11px; margin-top: 5px; border: 1px solid
 .choices button, .compose-row button { min-height: 38px; padding: 7px 17px; border-radius: 999px; font-weight: 650; }
 .yes, #send { border: 1px solid #0d6b54; background: #0d6b54; color: #fff; }
 .yes:hover, #send:hover { background: #0a5644; }
-.no, #stop { border: 1px solid #7d8c87; background: #fff; color: var(--ink); }
-.no:hover, #stop:hover { background: #e9efec; }
-.compose button:disabled, .asks button:disabled { border-color: #c5cfcb; background: #dfe6e3; color: #5f6d74; cursor: default; }
+.no, #stop, #add-picture { border: 1px solid #7d8c87; background: #fff; color: var(--ink); }
+.no:hover, #stop:hover, #add-picture:hover { background: #e9efec; }
+.compose button:disabled, .ask button:disabled, .recruit button:disabled { border-color: #c5cfcb; background: #dfe6e3; color: #5f6d74; cursor: default; }
+.pictures { display: flex; flex-wrap: wrap; margin-bottom: 9px; gap: 8px; }
+.pictures:empty { display: none; }
+.pictures li { position: relative; }
+.pictures img { display: block; width: 76px; height: 76px; border: 1px solid #93a29d; border-radius: 9px; background: #fff; object-fit: cover; }
+.pictures button { position: absolute; top: -7px; right: -7px; width: 26px; height: 26px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--graphite); color: #fff; font: 700 15px/1 var(--sign); }
+.dropping .compose { outline: 3px dashed #0d6b54; outline-offset: -6px; }
 #message { display: block; width: 100%; max-height: 220px; padding: 10px 13px; border: 1px solid #93a29d; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; resize: none; }
 #message:focus { border-color: #0d6b54; outline: 2px solid #0d6b54; outline-offset: 0; }
 #message:disabled { background: #eef2f0; }
@@ -369,7 +415,7 @@ input.other { width: 100%; padding: 8px 11px; margin-top: 5px; border: 1px solid
 .office { container-type: inline-size; }
 @container (max-width: 460px) {
   .glass { flex-wrap: wrap; }
-  .glass h3 { flex-basis: 60%; }
+  .who { flex-basis: 60%; }
   .stage:has(.bubble:not([hidden])) { grid-template-columns: 208px minmax(0, 1fr); }
   .stage:has(.bubble:not([hidden])) .plant { display: none; }
   .scene, .scene svg { margin-left: -8px; }

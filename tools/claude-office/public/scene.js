@@ -87,6 +87,9 @@ const SCENES = {
 export const drawScene = (state, seed) =>
   `<svg viewBox="0 0 290 178" aria-hidden="true" focusable="false">${arcLamp}${plant(seed)}${SCENES[state](seed)}</svg>`;
 
+export const drawFace = (seed) =>
+  `<svg viewBox="92 40 72 72" aria-hidden="true" focusable="false">${person(seed, eyes(72) + mouth('M122 81c3 4 9 4 12 0'))}</svg>`;
+
 // ── Signs ───────────────────────────────────────────────────────────────────
 
 const SIGNS = {

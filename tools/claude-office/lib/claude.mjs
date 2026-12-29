@@ -6,6 +6,8 @@ import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { contentOf } from './pictures.mjs';
+import { ASK_FIRST, introduce } from './staff.mjs';
 import { describeTool } from './transcript.mjs';
 
 /** What the window may choose, and what each choice is called once Claude is running. */
@@ -61,10 +63,11 @@ export class HostedClaude extends EventEmitter {
   #count = 0;
   #ready = Promise.withResolvers();
 
-  /** @param options {{id: string, cwd: string, mode: string, name?: string, continues?: string, copies?: string}} */
-  constructor(command, { id, cwd, mode, name, continues, copies }, start = spawn) {
+  /** @param options {{id: string, cwd: string, mode: string, name?: string, continues?: string, copies?: string, person?: object}} */
+  constructor(command, { id, cwd, mode, name, continues, copies, person }, start = spawn) {
     super();
     this.id = id;
+    this.staff = person?.id ?? '';
     this.mode = mode;
     const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
       '--permission-prompt-tool', 'stdio', '--permission-mode', mode];
@@ -72,6 +75,11 @@ export class HostedClaude extends EventEmitter {
     else if (copies) args.push('--resume', copies, '--fork-session', '--session-id', id);
     else args.push('--session-id', id);
     if (name) args.push(`--name=${name}`);
+    if (person) {
+      // Without the snapshot switched off, an old conversation keeps the instructions it was born with and never meets the new person.
+      args.push('--system-prompt-snapshot', 'off', `--append-system-prompt=${introduce(person)}`, '--settings', JSON.stringify({ permissions: { ask: ASK_FIRST } }));
+      if (person.model) args.push(`--model=${person.model}`);
+    }
     // Opened from inside another Claude session, this one must not think it is that session.
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^CLAUDE(CODE$|_CODE_)/i.test(key)));
     this.#child = start(command[0], [...command.slice(1), ...args], { cwd, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -91,12 +99,12 @@ export class HostedClaude extends EventEmitter {
   /** Questions and permissions on the table. */
   get asks() { return [...this.#asks.values()].map(({ input, ...shown }) => shown); }
 
-  say(text) {
+  say(text, pictures = []) {
     this.error = '';
     this.busy = true;
     this.#stopping = false;
     this.lastUsed = Date.now();
-    this.#send({ type: 'user', message: { role: 'user', content: text } });
+    this.#send({ type: 'user', message: { role: 'user', content: contentOf(text, pictures) } });
     this.emit('change');
   }
 

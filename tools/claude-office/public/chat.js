@@ -1,5 +1,7 @@
 // The bottom of the visit panel: write to Claude, answer its questions, say yes or no before it acts.
 // Like the rest of the page, text is only ever set as text.
+import { openPictures } from '/pictures.js';
+
 const $ = (id) => document.getElementById(id);
 
 /** The desktop shortcut puts the key after # in the address. Keep it for reloads, take it out of sight. */
@@ -12,10 +14,12 @@ function takeKey() {
   return given ?? sessionStorage.getItem('office-key') ?? '';
 }
 
-export function openChat({ el, button, setText, follow, redraw }) {
+export function openChat({ el, button, setText, follow, redraw, people }) {
   const key = takeKey();
   const box = $('message');
   const mode = $('mode');
+  const keeper = $('keeper');
+  const offers = new Map(); // place → someone HR suggests taking on
   let place = null; // session id or { floor, ticket }
   let room = null;
   let chosenMode = 'manual';
@@ -24,6 +28,8 @@ export function openChat({ el, button, setText, follow, redraw }) {
   const sending = new Map(); // place → messages on their way to the transcript
   const trouble = new Map(); // place → what went wrong
   const drafts = new Map(); // session id → words Claude is saying
+
+  const pictures = openPictures({ el, button, usable: () => Boolean(key && place), changed: () => showState(), fail: (error) => fail(error) });
 
   const keyOf = (where) => where?.ticket ?? where;
   const deskOf = (where) => (where?.floor ? `floor ${where.floor}` : where); // unsent text waits on the floor, whichever new session it was typed in
@@ -40,23 +46,32 @@ export function openChat({ el, button, setText, follow, redraw }) {
 
   // ── Sending ──────────────────────────────────────────────────────────────
 
-  async function send() {
+  async function send(chosen) {
     const text = box.value.trim();
-    if (!text || !key) return;
     const from = place;
-    const note = { who: 'you', text, at: Date.now() };
+    const shots = pictures.of(deskOf(from));
+    if (!(text || shots.length) || !key || pictures.reading()) return;
+    const note = { who: 'you', text: text || `(${shots.length} ảnh)`, at: Date.now(), shots };
     sending.set(keyOf(from), [...(sending.get(keyOf(from)) ?? []), note]);
     trouble.delete(keyOf(from));
+    offers.delete(keyOf(from));
     unsent.delete(deskOf(from));
+    pictures.set(deskOf(from), []);
     box.value = '';
     fit();
     sentAt = Date.now();
     redraw();
+    showAsks();
     showState();
     const drop = () => sending.set(keyOf(from), (sending.get(keyOf(from)) ?? []).filter((n) => n !== note));
     try {
-      const { id } = await order('/api/say', { ...(from.ticket ? from : { room: from }), text, mode: mode.value });
-      if (id !== from) {
+      const { id, candidate } = await order('/api/say', { ...(from.ticket ? { ...from, staff: chosen ?? keeper.value } : { room: from }), text, mode: mode.value, pictures: shots.map((url) => url.slice(url.indexOf(',') + 1)) });
+      if (candidate) {
+        // The job waits in the box until you decide who does it.
+        drop();
+        offers.set(keyOf(from), candidate);
+        putBack(from, text, shots);
+      } else if (id !== from) {
         drop();
         sending.set(id, [...(sending.get(id) ?? []), note]);
         if (place === from) follow(id);
@@ -64,10 +79,16 @@ export function openChat({ el, button, setText, follow, redraw }) {
     } catch (error) {
       drop();
       trouble.set(keyOf(from), error.message);
-      if (!unsent.get(deskOf(from))) unsent.set(deskOf(from), text); // nothing typed is ever lost
-      if (place === from && !box.value) { box.value = text; fit(); }
+      putBack(from, text, shots);
     }
-    if (place === from) { redraw(); showState(); }
+    if (place === from) { redraw(); showAsks(); showState(); }
+  }
+
+  /** Nothing typed is ever lost. */
+  function putBack(from, text, shots) {
+    if (!pictures.of(deskOf(from)).length) pictures.set(deskOf(from), shots);
+    if (!unsent.get(deskOf(from))) unsent.set(deskOf(from), text);
+    if (place === from && !box.value) { box.value = text; fit(); }
   }
 
   function fit() {
@@ -84,6 +105,10 @@ export function openChat({ el, button, setText, follow, redraw }) {
   $('send').addEventListener('click', () => { send(); box.focus(); });
   $('stop').addEventListener('click', () => order('/api/stop', { room: place }).catch(fail));
   mode.addEventListener('change', () => { chosenMode = mode.value; });
+  keeper.addEventListener('change', () => {
+    if (typeof place === 'string') order('/api/assign', { room: place, staff: keeper.value }).catch(fail);
+    showState();
+  });
   function fail(error) { trouble.set(keyOf(place), error.message); showState(); }
 
   // ── Answering ────────────────────────────────────────────────────────────
@@ -145,11 +170,23 @@ export function openChat({ el, button, setText, follow, redraw }) {
     return card;
   }
 
+  function offerCard({ candidate }) {
+    const card = people.candidateCard(candidate, {
+      title: `Chưa ai hợp việc này. Phòng Nhân sự đề xuất tuyển ${candidate.name}, ${candidate.title}`,
+      no: ['Không tuyển, để Claude làm', () => send('')],
+      yes: ['Tuyển và giao việc', async () => {
+        try { send((await order('/api/hire', { candidate })).id); } catch (error) { fail(error); showAsks(); }
+      }],
+    });
+    return card;
+  }
+
   const cards = new Map(); // request → card, so a half-filled answer survives updates
   function showAsks() {
-    const asks = room?.asks ?? [];
+    const candidate = offers.get(keyOf(place));
+    const asks = [...(candidate ? [{ request: `tuyển ${candidate.id}`, candidate }] : []), ...(room?.asks ?? [])];
     for (const request of cards.keys()) if (!asks.some((a) => a.request === request)) cards.delete(request);
-    for (const ask of asks) if (!cards.has(ask.request)) cards.set(ask.request, ask.questions ? questionCard(ask) : permissionCard(ask));
+    for (const ask of asks) if (!cards.has(ask.request)) cards.set(ask.request, ask.candidate ? offerCard(ask) : ask.questions ? questionCard(ask) : permissionCard(ask));
     const wanted = asks.map((a) => cards.get(a.request));
     const shown = [...$('asks').children];
     if (wanted.length !== shown.length || wanted.some((card, i) => card !== shown[i])) $('asks').replaceChildren(...wanted);
@@ -164,7 +201,20 @@ export function openChat({ el, button, setText, follow, redraw }) {
     return `Phiên này đang mở ở ${room.source || 'nơi khác'}. Nhắn từ đây sẽ mở phòng mới, nối tiếp toàn bộ nội dung cũ.${also}`;
   }
 
+  function showKeeper(fresh) {
+    $('charge').hidden = !people.known();
+    if (!people.known()) return;
+    people.fillChoices(keeper, typeof place !== 'string');
+    if (typeof place !== 'string') { if (fresh) keeper.value = 'auto'; }
+    else if (document.activeElement !== keeper || fresh) keeper.value = room?.staff ?? 'auto';
+    keeper.disabled = !key || (typeof place === 'string' && !room);
+    const person = room?.staff && !room.atDesk && people.get(room.staff);
+    setText($('handover'), person ? `${person.name} vào việc từ tin nhắn tiếp theo của bạn gửi ở đây.` : '');
+    $('handover').hidden = !person;
+  }
+
   function showState() {
+    showKeeper();
     const wrong = trouble.get(keyOf(place)) || room?.error || '';
     setText($('trouble'), wrong);
     $('trouble').hidden = !wrong;
@@ -172,13 +222,14 @@ export function openChat({ el, button, setText, follow, redraw }) {
     $('hint').hidden = !hint();
     const running = room?.route === 'here' && (room.state === 'busy' || room.state === 'waiting');
     $('stop').hidden = !running;
-    $('send').disabled = !key || !box.value.trim();
-    box.disabled = mode.disabled = !key;
+    $('send').disabled = !key || pictures.reading() || !(box.value.trim() || pictures.of(deskOf(place)).length);
+    box.disabled = mode.disabled = $('add-picture').disabled = !key;
     box.placeholder = running ? 'Nhắn thêm, Claude sẽ đọc khi xong bước này' : 'Giao việc hoặc hỏi Claude';
   }
 
   return {
     allowed: Boolean(key),
+    order,
     focus: () => box.focus({ preventScroll: true }),
     /** The visitor walked into another room. */
     at(where) {
@@ -186,8 +237,10 @@ export function openChat({ el, button, setText, follow, redraw }) {
       room = null;
       cards.clear();
       box.value = unsent.get(deskOf(where)) ?? '';
+      pictures.at(deskOf(where));
       mode.value = chosenMode;
       showAsks();
+      showKeeper(true);
       showState();
       fit();
     },
