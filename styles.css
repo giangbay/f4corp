@@ -5568,6 +5568,22 @@ img {
   opacity: 0.5;
 }
 
+/* Trong cột hẹp cạnh lịch tuần, thẻ xếp hai hàng để nút Check-in không bị cắt */
+.attendance-card-list {
+  container-type: inline-size;
+}
+
+@container (max-width: 560px) {
+  .attendance-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+  }
+
+  .attendance-status {
+    justify-self: start;
+  }
+}
+
 [id] {
   scroll-margin-top: 100px;
 }
