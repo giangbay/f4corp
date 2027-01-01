@@ -1,0 +1,270 @@
+/* A building at dusk, cut open. Light means work: lit rooms are busy, half-lit ones are free, dark ones have gone home.
+   Rooms are two-tone painted walls with blue enamel number plates, as in older Vietnamese offices. */
+:root {
+  --dusk: #2f4459;
+  --dusk-low: #46617a;
+  --concrete: #7d8d92;
+  --concrete-dark: #56666d;
+  --wall-lit: #f1f5e4;
+  --wall-half: #b4c2c0;
+  --wall-dark: #364a5c;
+  --ink: #15222c;
+  --enamel: #174a96;
+  --call: #c62b21;
+  --lamp: #ffe690;
+  --sign: Bahnschrift, "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--dusk); }
+body {
+  min-height: 100vh;
+  font: 15px/1.45 var(--text);
+  color: var(--ink);
+  background: linear-gradient(var(--dusk), var(--dusk-low)) fixed;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+#visit-name:focus { outline: none; }
+
+[data-paint="0"] { --paint: #9a88bd; --paint-dark: #78679c; }
+[data-paint="1"] { --paint: #6cb097; --paint-dark: #4a8a73; }
+[data-paint="2"] { --paint: #d9a644; --paint-dark: #ad7f26; }
+[data-paint="3"] { --paint: #6da3cf; --paint-dark: #4b7ea8; }
+[data-paint="4"] { --paint: #cd7d6d; --paint-dark: #a45a4b; }
+[data-paint="5"] { --paint: #9ba753; --paint-dark: #767f36; }
+
+.city { min-height: 100vh; display: flex; flex-direction: column; padding: 28px 32px 0; }
+.visiting .city { margin-right: 460px; }
+
+/* Rooftop: the sign stands on the building */
+.roof { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 0 28px; }
+.sign {
+  position: relative;
+  padding-bottom: 24px;
+  font: 700 44px/1.1 var(--sign);
+  font-stretch: 80%;
+  color: #fff;
+}
+.sign::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 18px;
+  border-top: 4px solid var(--concrete);
+  background: repeating-linear-gradient(90deg, var(--concrete) 0 4px, transparent 4px 52px);
+}
+.summary { padding-bottom: 20px; max-width: 46ch; text-align: right; font-size: 17px; color: #eaf1f3; }
+.summary.call { font-weight: 600; color: var(--lamp); }
+
+/* Floors */
+.tower { border: solid var(--concrete); border-width: 14px 10px 0; background: var(--concrete); }
+.storey {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  border-bottom: 12px solid var(--concrete);
+  background: var(--concrete-dark);
+}
+.stairs { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 14px 16px 16px; color: #fff; }
+.level { font: 700 148px/1 var(--sign); font-stretch: 75%; letter-spacing: -.04em; }
+.tenant h2 { font: 600 21px/1.15 var(--sign); overflow-wrap: anywhere; }
+.folder { margin-top: 4px; font-size: 13px; color: #dbe4e6; overflow-wrap: anywhere; }
+.empty { align-self: center; padding: 24px; max-width: 52ch; color: #eaf1f3; }
+
+.vacant .stairs { flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; padding-block: 6px; }
+.vacant .level { font-size: 34px; }
+.vacant .tenant h2 { font: 15px var(--text); color: #dbe4e6; white-space: nowrap; }
+.vacant::after {
+  content: "";
+  margin: 12px 14px;
+  background: repeating-linear-gradient(90deg, var(--wall-dark) 0 46px, transparent 46px 62px);
+}
+
+/* Offices share walls, like real ones */
+.rooms { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 0 8px; list-style: none; background: var(--concrete); }
+.office {
+  --wall: var(--wall-lit);
+  position: relative;
+  display: flex;
+  flex: 1 1 400px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 336px;
+  padding: 16px 18px 0;
+  background: linear-gradient(var(--wall) 0 calc(100% - 118px), var(--paint-dark) 0 calc(100% - 113px), var(--paint) 0 calc(100% - 12px), #8d7a68 0);
+}
+.office[data-state="idle"] { --wall: var(--wall-half); }
+.office[data-state="closed"] { --wall: var(--wall-dark); --paint: #2b3d4d; --paint-dark: #24333f; flex: 0 1 216px; color: #e6edef; }
+
+/* Ceiling tube light, on only while someone is working */
+.office::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: 116px;
+  height: 6px;
+  translate: -50%;
+  border-radius: 0 0 4px 4px;
+  background: #93a2a5;
+}
+.office[data-state="busy"]::before { background: #fff; box-shadow: 0 0 0 1px #e4dca6, 0 5px 20px 5px var(--lamp); }
+.office[data-state="waiting"]::before { background: var(--call); box-shadow: 0 5px 20px 5px #f0897f; }
+.office[data-state="closed"]::before { background: #56687a; }
+
+.wall-top { display: flex; align-items: flex-start; gap: 12px; }
+.plate {
+  flex: none;
+  padding: 5px 8px 4px;
+  border-radius: 4px;
+  border: 1.5px solid #fff;
+  outline: 2.5px solid var(--enamel);
+  background: var(--enamel);
+  color: #fff;
+  font: 700 21px/1 var(--sign);
+}
+.office[data-state="closed"] .plate { opacity: .75; }
+.who { min-width: 0; }
+.who h3 { font: 600 18px/1.25 var(--sign); }
+.door {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.door::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.door:focus-visible { outline: none; }
+.door:focus-visible::after { outline: 3px solid var(--enamel); outline-offset: -6px; }
+.office:hover .door { text-decoration: underline; text-underline-offset: 3px; }
+.office.open { box-shadow: inset 0 0 0 4px var(--enamel); }
+.state { font-size: 14px; }
+.office[data-state="waiting"] .state { font-weight: 600; color: var(--call); }
+
+/* Whiteboard: the job you gave */
+.board {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 14px 0 12px;
+  max-height: 84px;
+  padding: 8px 12px 0;
+  border: 3px solid #a3b0b2;
+  border-bottom-width: 7px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.board.blank { color: #5b6a70; }
+.office[data-state="idle"] .board { background: #eef2f1; }
+
+/* Desk and speech */
+.stage { display: flex; align-items: flex-end; gap: 14px; margin-top: auto; }
+.scene { flex: none; width: 176px; margin-bottom: 6px; line-height: 0; }
+.scene svg { width: 100%; }
+.office[data-state="closed"] .scene { margin: 0 auto 6px; opacity: .6; }
+.shirt { fill: var(--paint-dark); filter: brightness(.82); }
+.sleeve { stroke: var(--paint-dark); filter: brightness(.74); }
+
+.bubble {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 62ch;
+  align-self: flex-start;
+  margin-bottom: 26px;
+  padding: 10px 14px;
+  border-radius: 12px 12px 12px 2px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  bottom: 0;
+  border: solid transparent;
+  border-width: 0 0 14px 12px;
+  border-bottom-color: #fff;
+}
+.activity { font-weight: 600; }
+.activity, .reply { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.reply { -webkit-line-clamp: 3; }
+.activity + .reply { margin-top: 4px; font-size: 14px; color: #3d4d56; }
+.office[data-state="idle"] .bubble { background: #eef2f1; }
+.office[data-state="idle"] .bubble::before { border-bottom-color: #eef2f1; }
+.office[data-state="waiting"] .activity { -webkit-line-clamp: 4; }
+
+/* The one moving thing: hands on the keyboard of whoever is working */
+.tap { animation: tap .46s steps(2, jump-none) infinite alternate; }
+.tap.late { animation-delay: -.23s; }
+@keyframes tap { to { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .tap { animation: none; } }
+
+.street { flex: 1; min-height: 40px; margin: 0 -32px; border-top: 8px solid #9fadb0; background: #3a4a55; }
+.offline .tower { filter: grayscale(.8) brightness(.75); }
+
+/* Visiting an office */
+.visit {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 460px;
+  display: flex;
+  flex-direction: column;
+  border-left: 10px solid var(--paint);
+  background: #fbfcfa;
+}
+.visit-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  align-items: start;
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid #ccd6d6;
+}
+.visit h2 { font: 600 21px/1.25 var(--sign); overflow-wrap: anywhere; }
+.visit-head button { padding: 5px 12px; border: 1.5px solid var(--ink); border-radius: 4px; background: none; cursor: pointer; }
+.visit-head button:hover { background: var(--ink); color: #fff; }
+.visit-head button:focus-visible, .talk:focus-visible { outline-color: var(--enamel); }
+.talk:focus-visible { outline-offset: -4px; }
+#visit-state { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
+.visit[data-state="waiting"] #visit-state { color: var(--call); }
+#visit-facts { grid-column: 1 / -1; display: grid; gap: 2px; font-size: 14px; }
+#visit-facts div { display: grid; grid-template-columns: 74px 1fr; }
+#visit-facts dt { color: #52626a; }
+#visit-facts dd { overflow-wrap: anywhere; }
+
+.talk { flex: 1; overflow-y: auto; padding: 18px 20px 28px; list-style: none; }
+.talk li { overflow-wrap: anywhere; }
+.talk p { white-space: pre-wrap; }
+.talk strong { display: block; font: 600 14px/1.4 var(--sign); }
+.talk .you { margin: 20px 0 14px; padding: 10px 14px 12px; background: #dfe9f6; }
+.talk .you strong { color: var(--enamel); }
+.talk .claude { margin: 14px 0; }
+.talk .tool { padding: 2px 0 2px 12px; border-left: 3px solid #ccd6d6; font-size: 14px; color: #47575f; }
+.talk .tool em { font-style: normal; color: var(--call); }
+.talk .note { margin: 14px 0; color: #52626a; }
+
+@media (max-width: 1180px) {
+  .visiting .city { margin-right: 0; }
+  .visit { width: min(460px, 100vw); z-index: 5; }
+}
+@media (max-width: 760px) {
+  .city { padding: 20px 10px 0; }
+  .roof { flex-direction: column; align-items: flex-start; gap: 0; padding: 0 8px; }
+  .summary { order: -1; padding-bottom: 14px; text-align: left; }
+  .sign { font-size: 32px; }
+  .street { margin-inline: -10px; }
+  .storey { grid-template-columns: minmax(0, 1fr); }
+  .stairs { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; padding-block: 8px; }
+  .level { font-size: 56px; }
+  .vacant::after { display: none; }
+  .rooms { padding: 0; }
+  .office, .office[data-state="closed"] { flex-basis: 100%; }
+  .scene { width: 124px; }
+}

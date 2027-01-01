@@ -82,10 +82,16 @@ test('đổi chế độ và dừng; tự dừng thì không báo lỗi, hỏng 
   claude.stop();
   await says({ type: 'result', subtype: 'error_during_execution', is_error: true });
   assert.equal(claude.error, '');
+  assert.ok(claude.stopped);
   assert.deepEqual(seen.heard.filter((m) => m.type === 'control_request').map((m) => m.request), [{ subtype: 'set_permission_mode', mode: 'acceptEdits' }, { subtype: 'interrupt' }]);
   claude.say('nữa');
+  assert.ok(!claude.stopped);
   await says({ type: 'result', subtype: 'success', is_error: true, result: 'Hết lượt dùng' });
   assert.equal(claude.error, 'Hết lượt dùng');
+  claude.say('lần cuối');
+  assert.equal(claude.result, '');
+  await says({ type: 'result', subtype: 'success', result: 'Xong, ở tệp a.js' });
+  assert.equal(claude.result, 'Xong, ở tệp a.js');
 });
 
 test('Claude thoát sớm thì nói lý do, không treo', async () => {

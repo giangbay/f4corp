@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "f4corp-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "claude-office",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/claude-office/server.mjs",
+        "--stay"
+      ],
+      "port": 4404
+    }
+  ]
+}

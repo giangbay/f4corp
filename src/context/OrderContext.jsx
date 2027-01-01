@@ -103,6 +103,10 @@ export function OrderProvider({ children }) {
     <OrderContext.Provider
       value={{
         addToOrder,
+        cartItems,
+        cartCount,
+        cartTotal,
+        updateQuantity,
         isOrderPanelOpen,
         setIsOrderPanelOpen,
       }}

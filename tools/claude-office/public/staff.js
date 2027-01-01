@@ -137,6 +137,7 @@ export function openStaff({ el, button, setText, arrange, enter, order, allowed 
   return {
     storey, get, hrDoing, candidateCard,
     known: () => Boolean(staff),
+    recruit: openRecruiting,
     update(nextStaff, hr, floors) {
       staff = nextStaff ?? null;
       team = hr?.team ?? [];

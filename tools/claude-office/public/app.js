@@ -1,7 +1,9 @@
 import { openChat } from '/chat.js';
 import { drawRoof, drawScene, drawSign } from '/scene.js';
 import { showPictures } from '/pictures.js';
+import { openDirector } from '/director.js';
 import { openStaff, seedOf } from '/staff.js';
+import { tidy } from '/plan.js';
 
 const STATES = {
   busy: 'Đang làm việc',
@@ -284,11 +286,16 @@ function keep(map, room, build, update) {
 }
 
 const URGENCY = ['waiting', 'busy', 'idle'];
-let current = null;
-function render({ home, floors, feed, staff, hr }) {
-  current = { home, floors, feed, staff, hr };
+let current = null; // everything the office knows, also the rooms that are out of sight
+let drawn = '';
+const inSight = () => ({ ...current, floors: tidy(current.floors, Date.now(), visiting) });
+const roomsOf = ({ floors }) => floors.flatMap((f) => f.rooms.map((r) => r.id)).join();
+function render({ home, floors, staff, hr, director }) {
+  current = { home, floors, staff, hr, director };
   people.update(staff, hr, floors);
-  const byNumber = new Map(floors.map((f) => [f.floor, f]));
+  const seen = inSight();
+  drawn = roomsOf(seen);
+  const byNumber = new Map(seen.floors.map((f) => [f.floor, f]));
   const everyone = floors.flatMap((f) => f.rooms);
   roomById.clear();
   for (const room of everyone) roomById.set(room.id, room);
@@ -302,35 +309,44 @@ function render({ home, floors, feed, staff, hr }) {
     const rooms = floor?.rooms ?? [];
     const open = rooms.filter((r) => r.state !== 'closed');
     const dark = rooms.filter((r) => r.state === 'closed');
+    const here = open.filter((r) => !r.called); // the others are at work in the director's office
     node.classList.toggle('vacant', !floor);
     node.dataset.light = URGENCY.find((state) => open.some((r) => r.state === state)) ?? 'off';
     node.setAttribute('aria-label', `Tầng ${number}${floor ? `, ${floor.name}` : ', còn trống'}`);
     setText(parts.name, floor?.name ?? 'Còn trống');
     setText(parts.folder, floor?.folder ?? '');
-    setText(parts.empty, floor ? 'Chưa có phiên nào trong 7 ngày qua. Bấm Phiên mới để giao việc cho Claude ở dự án này.' : '');
+    setText(parts.empty, !floor ? '' : open.length ? 'Mọi người đang làm ở phòng Giám đốc.' : 'Không có ai đang làm ở đây. Bấm Phiên mới để giao việc cho Claude ở dự án này.');
     const lights = URGENCY.map((state) => [state, open.filter((r) => r.state === state).length]).filter(([, count]) => count);
     if (parts.lights.dataset.shown !== String(lights)) {
       parts.lights.dataset.shown = lights;
       parts.lights.replaceChildren(...lights.map(([state, count]) => el(`li.${state}`, `${count} ${STATES[state].toLowerCase()}`)));
     }
-    parts.empty.hidden = !floor || rooms.length > 0;
+    parts.empty.hidden = !floor || here.length > 0 || (!open.length && dark.length > 0);
     parts.call.hidden = !floor || !chat.allowed;
     parts.call.setAttribute('aria-label', `Phiên mới ở ${floor?.name ?? ''}`);
-    parts.rooms.hidden = !open.length;
+    parts.rooms.hidden = !here.length;
     parts.dark.hidden = !dark.length;
     arrange(parts.dark, dark.map((room) => keep(darkRooms, room, buildDarkRoom, updateDarkRoom)));
     order.push(node);
     if (!node.isConnected) tower.append(node); // so the displays can be measured
-    arrange(parts.rooms, open.map((room) => keep(offices, room, buildOffice, updateOffice)));
+    arrange(parts.rooms, here.map((room) => keep(offices, room, buildOffice, updateOffice)));
+  }
+  if (director) {
+    const called = everyone.filter((r) => r.called && r.state !== 'closed').sort((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state) || a.number - b.number);
+    boss.update(director, called);
+    if (!boss.storey.isConnected) tower.prepend(boss.storey);
+    arrange(boss.rooms, called.map((room) => keep(offices, room, buildOffice, updateOffice)));
+    order.unshift(boss.storey);
   }
   arrange(tower, order);
   for (const id of offices.keys()) if (!roomById.has(id) || roomById.get(id).state === 'closed') offices.delete(id);
-  for (const id of darkRooms.keys()) if (roomById.get(id)?.state !== 'closed') darkRooms.delete(id);
+  for (const [id, { node }] of darkRooms) if (roomById.get(id)?.state !== 'closed' || !node.isConnected) darkRooms.delete(id);
   drawAllSteps();
 
   greet(everyone);
-  renderFeed(feed);
-  if (visiting) refreshVisit();
+  refresh();
+  voice?.refresh();
+  world?.update(seen);
 }
 
 function greet(everyone) {
@@ -355,65 +371,50 @@ function greet(everyone) {
   }));
 }
 
-// ── The live feed ───────────────────────────────────────────────────────────
+// ── The chat panel: every conversation together, or the one in the office you visit ──
 
-const feedLines = new Map(); // key → node
-function renderFeed(feed) {
-  $('feed').classList.toggle('missing', !feed); // an office server from before the feed existed
-  const entries = feed ?? [];
-  $('feed-empty').hidden = entries.length > 0;
-  const first = !feedLines.size;
-  const seen = new Map();
-  const nodes = entries.map((entry) => {
-    const base = `${entry.id} ${entry.at} ${entry.text}`;
-    seen.set(base, (seen.get(base) ?? 0) + 1);
-    const key = `${base} ${seen.get(base)}`;
-    let node = feedLines.get(key);
-    if (!node) {
-      const line = button('button.line', () => enter(entry.id));
-      const sign = el('span.sign');
-      setSign(sign, entry.who === 'tool' ? entry.kind ?? 'other' : entry.who);
-      const said = entry.who === 'you' ? 'Bạn: ' : entry.who === 'claude' ? 'Claude: ' : '';
-      line.append(el('time', timeOfDay(entry.at)), el('span.plate', String(entry.number)), sign, el('span.what', said + entry.text), el('span.took'));
-      node = el(`li.${entry.who}${first ? '' : '.new'}`, line);
-      feedLines.set(key, node);
-    }
-    const took = node.firstChild.lastChild;
-    const running = entry.who === 'tool' && !entry.end;
-    node.classList.toggle('failed', Boolean(entry.failed));
-    setText(took, entry.failed ? 'không thành công' : running ? (entry.kind === 'ask' ? 'chờ bạn' : 'đang chạy') : entry.who === 'tool' && entry.end - entry.at >= 1000 ? clock(entry.end - entry.at) : '');
-    node.key = key;
-    return node;
-  });
-  arrange($('feed-list'), nodes);
-  const shown = new Set(nodes.map((n) => n.key));
-  for (const key of feedLines.keys()) if (!shown.has(key)) feedLines.delete(key);
-}
-
-// ── Visiting an office ──────────────────────────────────────────────────────
-
-let visiting = null; // a session id, or { floor, ticket } before the first message is sent
+const LINES_TOGETHER = 200;
+const LONG = 600;
+const DIRECTOR = 'director';
+let visiting = null; // null: the shared chat with the director. Otherwise a session id, or { floor, ticket } before the first message is sent
 let arriving = null; // a session just started: its room appears a moment later
-let shownRevision = -1;
-const talkItems = { list: [], working: false, waiting: false };
+const talks = new Map(); // session id → { revision, items }
 const WHO = { you: 'Bạn', claude: 'Claude' };
+
+const isWorking = (room) => room?.state === 'busy' || room?.state === 'waiting';
+const isArriving = (id) => arriving?.id === id && Date.now() < arriving.until;
+const refresh = () => (visiting ? refreshVisit() : refreshShared());
 
 function markVisited() {
   for (const [id, { node }] of offices) node.classList.toggle('open', id === visiting);
   for (const [id, { node }] of darkRooms) node.classList.toggle('open', id === visiting);
 }
-function enter(id) {
-  visiting = id;
-  shownRevision = -1;
-  talkItems.list = [];
+function moveTo(where) {
+  const goesOn = Boolean(where) && arriving?.id === where;
+  visiting = where;
+  lines.clear();
   $('talk').replaceChildren();
-  visit.hidden = false;
-  document.body.classList.add('visiting');
-  chat.at(id);
-  refreshVisit();
+  document.body.classList.toggle('visiting', Boolean(where));
+  $('visit-close').hidden = !where;
+  $('steps-too').hidden = $('now').hidden = Boolean(where);
+  chat.at(where ?? DIRECTOR, !where);
+  voice?.moved(goesOn);
+  if (current && roomsOf(inSight()) !== drawn) render(current); // a room out of sight opens up again while you are in it
+  else if (current) refresh();
+  markVisited();
   drawAllSteps();
-  if (chat.allowed) chat.focus();
+}
+function enter(id) {
+  moveTo(id);
+  showChat(true);
+  if (typeof id === 'string') world?.visit(id);
+  if (chat.allowed) readyToTalk();
   else $('visit-name').focus({ preventScroll: true });
+}
+/** Hands go to the box, unless you are talking instead of typing. */
+function readyToTalk() {
+  if (!voice?.on) chat.focus();
+  else if (world?.shown) world.focus(); else $('visit-name').focus({ preventScroll: true });
 }
 const startAt = (floor) => enter({ floor, ticket: crypto.randomUUID() });
 
@@ -426,12 +427,20 @@ function follow(id) {
 function leave() {
   if (!visiting) return;
   const door = visiting.floor ? storeys.get(visiting.floor)?.parts.call : (offices.get(visiting) ?? darkRooms.get(visiting))?.parts.open;
-  visiting = null;
-  visit.hidden = true;
-  document.body.classList.remove('visiting');
-  markVisited();
-  drawAllSteps();
-  door?.focus();
+  moveTo(null);
+  if (world?.shown) world.focus(); else door?.focus();
+}
+
+/** What was said in a room, asked for again only when something new was written there. */
+async function listen(room) {
+  const before = talks.get(room.id);
+  if (before?.revision === room.revision) return false;
+  const now = { revision: room.revision, items: before?.items ?? [] };
+  talks.set(room.id, now);
+  try {
+    now.items = (await (await fetch(`/api/talk/${encodeURIComponent(room.id)}`)).json()).items;
+    return true;
+  } catch { now.revision = -1; return false; }
 }
 
 async function refreshVisit() {
@@ -440,7 +449,7 @@ async function refreshVisit() {
   if (room && arriving?.id === id) arriving = null;
   if (!room) {
     const floor = id.floor && current.floors.find((f) => f.floor === id.floor);
-    if (!floor && !(arriving?.id === id && Date.now() < arriving.until)) { leave(); return; }
+    if (!floor && !isArriving(id)) { leave(); return; }
     visit.dataset.state = 'idle';
     setText($('visit-number'), floor ? `Tầng ${floor.floor}` : 'Mới');
     setText($('visit-name'), 'Phiên mới');
@@ -459,65 +468,272 @@ async function refreshVisit() {
   setText($('visit-state'), stateLine(room));
   const facts = [['Thư mục', floor?.folder], ['Nhánh', room.branch], ['Mô hình', room.model], ['Mở từ', room.source]];
   chat.update(room);
-  if (talkItems.working !== isWorking(room) || talkItems.waiting !== (room.state === 'waiting')) drawTalk(room);
   $('visit-facts').replaceChildren(...facts.filter(([, v]) => v).map(([k, v]) => el('div', el('dt', k), el('dd', v))));
-
-  if (shownRevision === room.revision) return;
-  shownRevision = room.revision;
-  let items;
-  try {
-    items = (await (await fetch(`/api/talk/${encodeURIComponent(id)}`)).json()).items;
-  } catch { shownRevision = -1; return; }
-  if (visiting !== id) return;
-
-  talkItems.list = items;
-  drawTalk(room);
+  drawTalk();
+  if (await listen(room) && visiting === id) drawTalk();
 }
 
-const isWorking = (room) => room?.state === 'busy' || room?.state === 'waiting';
-function talkLine(item) {
-  const line = el(`li.${item.who}`);
-  if (WHO[item.who]) line.append(el('strong', WHO[item.who]));
+// ── The shared chat ─────────────────────────────────────────────────────────
+
+async function refreshShared() {
+  const rooms = [...roomById.values()];
+  const working = rooms.filter(isWorking);
+  visit.dataset.state = current.director?.doing ? 'busy' : URGENCY.find((state) => working.some((r) => r.state === state)) ?? 'idle';
+  setText($('visit-number'), 'GĐ');
+  setText($('visit-name'), 'Phòng Giám đốc');
+  setText($('visit-state'), current.director?.doing || (working.length ? `${working.length} người đang làm` : 'Đang chờ việc'));
+  $('visit-more').hidden = true;
+  chat.update(null, rooms);
+  showNow();
+  drawTalk();
+  const news = await Promise.all([...rooms, ...(current.director ? [{ id: DIRECTOR, revision: current.director.revision }] : [])].map(listen));
+  if (news.some(Boolean) && !visiting) drawTalk();
+}
+
+const nowLines = new Map(); // session id → { node, sign, plate, text, time }
+/** One line per room at work, and per room that waits for you somewhere this window cannot answer. */
+function showNow() {
+  const rooms = [...roomById.values()].filter((r) => r.error || r.state === 'busy' || (r.state === 'waiting' && !r.asks?.length));
+  for (const id of nowLines.keys()) if (!rooms.some((r) => r.id === id)) nowLines.delete(id);
+  arrange($('now'), rooms.map((room) => {
+    if (!nowLines.has(room.id)) {
+      const parts = { plate: el('span.plate'), sign: el('span.sign'), text: el('span.what'), time: el('time') };
+      const go = button('button', () => enter(room.id));
+      go.append(parts.plate, parts.sign, parts.text, parts.time);
+      nowLines.set(room.id, { ...parts, node: el('li', go) });
+    }
+    const { node, plate, sign, text, time } = nowLines.get(room.id);
+    const line = linesOf(room).at(-1);
+    node.className = room.error ? 'wrong' : room.state;
+    setText(plate, String(room.number));
+    setSign(sign, room.error ? 'ask' : line.kind);
+    setText(text, room.error || (room.state === 'waiting' ? `Cần bạn trả lời ở ${room.source || 'nơi đang mở'}: ${line.text}` : line.text));
+    setText(time, isWorking(room) ? clock(Date.now() - (line.at ?? room.since)) : '');
+    return node;
+  }));
+}
+
+function allTalks() {
+  const book = talks.get(DIRECTOR)?.items ?? [];
+  const jobs = book.flatMap((entry) => entry.jobs ?? []);
+  const handedOver = (id, item) => item.who === 'you' && jobs.some((job) => job.room === id && item.text.startsWith(job.task.slice(0, 120)));
+  const seen = new Set(); // a session continued elsewhere brings its whole past along
+  const said = [...roomById.keys()].flatMap((id) => (talks.get(id)?.items ?? []).map((item) => ({ id, item })))
+    .filter(({ item }) => item.who !== 'tool' || $('steps').checked)
+    .filter(({ id, item }) => !handedOver(id, item)) // the director's own line already says who got what
+    .filter(({ item: { who, at, text } }) => { const key = `${who} ${at} ${text}`; return !seen.has(key) && seen.add(key); })
+    .concat(book.map((item) => ({ id: DIRECTOR, item })))
+    .sort((a, b) => a.item.at - b.item.at)
+    .slice(-LINES_TOGETHER);
+  return [...said, ...[...chat.places()].flatMap(onTheWay)];
+}
+const onTheWay = (id) => chat.onTheWay(id, talks.get(id)?.items ?? []).map((item) => ({ id, item, coming: true }));
+
+// ── Lines of conversation ───────────────────────────────────────────────────
+
+function dayAndTime(at) {
+  const date = new Date(at);
+  const time = `${two(date.getHours())}:${two(date.getMinutes())}`;
+  return date.toDateString() === new Date().toDateString() ? time : `${date.getDate()}/${date.getMonth() + 1} ${time}`;
+}
+function markOf(item, room) {
+  if (item.failed) return 'không thành công';
+  if (item.who !== 'tool') return '';
+  if (item.end) return item.end - item.at >= 1000 ? clock(item.end - item.at) : '';
+  if (!item.kind || !isWorking(room)) return '';
+  return item.kind === 'ask' || room.state === 'waiting' ? 'chờ bạn' : 'đang chạy';
+}
+
+const JOB_STATES = { busy: 'đang làm', waiting: 'cần bạn trả lời', idle: 'đã trả lời', closed: 'đã về' };
+function jobLine({ name, task, room, number, state, error, after }) {
+  const go = button('button', () => enter(room));
+  go.disabled = !state;
+  go.append(el('span.plate', String(number ?? '…')), el('strong', name), el('span.stand', error ? 'chưa gọi được' : after ? `đợi ${after} xong` : JOB_STATES[state] ?? 'đang vào phòng'), el('span.what', task));
+  if (error) go.append(el('span.why', error));
+  const node = el('li', go);
+  node.dataset.state = error ? 'wrong' : after ? 'later' : state ?? '';
+  return node;
+}
+
+const lines = new Map(); // key → { node, shown }: a line is only made again when something in it changes, so clicks and selections survive
+const unfolded = new Set();
+function talkLine({ id, item, coming }, key) {
+  const room = roomById.get(id);
+  const mark = markOf(item, room);
+  const long = !visiting && item.who === 'claude' && !coming && (item.text.length > LONG || item.text.split('\n').length > 10);
+  const jobs = item.jobs?.map((job) => ({ ...job, after: job.waiting && item.jobs.filter((j) => j.step === job.step - 1).map((j) => j.name).join(', '), state: roomById.get(job.room)?.state, number: roomById.get(job.room)?.number }));
+  const speaker = item.who === 'claude' ? (!visiting && people.get(room?.staff)?.name) || WHO.claude : item.who === DIRECTOR ? current.director.title : WHO[item.who];
+  const shown = JSON.stringify([item.text, mark, room?.number, speaker, jobs, unfolded.has(key), Boolean(coming)]);
+  const before = lines.get(key);
+  if (before?.shown === shown) return before.node;
+
+  const line = el(`li.${item.who}${coming ? '.on-the-way' : ''}`);
+  if (visiting) { if (speaker) line.append(el('strong', speaker)); } else {
+    const plate = button('button.plate', () => enter(id));
+    plate.textContent = room?.number ?? 'Mới';
+    plate.disabled = !room;
+    plate.title = room ? `Vào phòng ${room.number}, ${room.name}` : '';
+    const from = id === DIRECTOR ? [] : [plate];
+    if (speaker) line.append(el('div.from', ...from, el('strong', speaker), el('time', item.at ? dayAndTime(item.at) : '')));
+    else line.append(...from);
+  }
   if (item.who === 'tool') {
     const sign = el('span.sign');
     setSign(sign, item.kind ?? 'other');
     line.append(sign);
   }
-  const shots = item.shots ?? Array.from({ length: item.pictures ?? 0 }, (_, i) => `/api/picture/${encodeURIComponent(visiting)}/${item.where}/${i}`);
+  const shots = item.shots ?? Array.from({ length: item.pictures ?? 0 }, (_, i) => `/api/picture/${encodeURIComponent(id)}/${item.where}/${i}`);
   if (shots.length) line.append(showPictures({ el, button }, shots));
-  if (!shots.length || item.text !== `(${shots.length} ảnh)`) line.append(el('p', item.text));
-  if (item.failed) line.append(el('em', 'không thành công'));
-  else if (item.who === 'tool' && item.end - item.at >= 1000) line.append(el('span.took', clock(item.end - item.at)));
-  else if (item.who === 'tool' && item.kind && !item.end && talkItems.working) line.append(el('span.took', item.kind === 'ask' || talkItems.waiting ? 'chờ bạn' : 'đang chạy'));
+  if (!shots.length || item.text !== `(${shots.length} ảnh)`) line.append(el(long && !unfolded.has(key) ? 'p.folded' : 'p', item.text));
+  if (long) {
+    const more = button('button.more', () => { if (!unfolded.delete(key)) unfolded.add(key); drawTalk(); });
+    more.textContent = unfolded.has(key) ? 'Thu gọn' : 'Xem hết';
+    line.append(more);
+  }
+  if (jobs?.length) line.append(el('ul.jobs', ...jobs.map(jobLine)));
+  if (mark) line.append(el(item.failed ? 'em' : 'span.took', mark));
+  lines.set(key, { node: line, shown });
   return line;
 }
 
 /** The recorded conversation, then what is still on its way: your message being sent, Claude's words as they arrive. */
-function drawTalk(room) {
+function drawTalk() {
   const talk = $('talk');
   const atEnd = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 60;
   const first = !talk.childElementCount;
-  talkItems.working = isWorking(room);
-  talkItems.waiting = room?.state === 'waiting';
-  const extra = chat.onTheWay(talkItems.list).map((item) => {
-    const line = talkLine(item);
-    line.classList.add('on-the-way');
-    return line;
+  const here = visiting?.ticket ?? visiting;
+  const wanted = here ? [...(talks.get(here)?.items ?? []).map((item) => ({ id: here, item })), ...onTheWay(here)] : allTalks();
+  const count = new Map();
+  const keys = new Set();
+  const nodes = wanted.map((entry) => {
+    const base = `${entry.id} ${entry.item.who} ${entry.item.at ?? 'đang nói'} ${entry.coming ? 'coming' : ''}`;
+    count.set(base, (count.get(base) ?? 0) + 1);
+    const key = `${base} ${count.get(base)}`;
+    keys.add(key);
+    return talkLine(entry, key);
   });
-  talk.replaceChildren(...talkItems.list.map(talkLine), ...extra);
-  if (!talk.childElementCount) talk.append(el('li.note', el('p', room ? 'Phòng này chưa có cuộc trò chuyện nào.' : 'Nhắn việc đầu tiên ở khung bên dưới.')));
+  for (const key of lines.keys()) if (!keys.has(key)) lines.delete(key);
+  if (!nodes.length) nodes.push(el('li.note', el('p', !visiting ? 'Nhắn việc ở khung bên dưới. Giám đốc sẽ chia việc và gọi từng người vào làm.' : roomById.has(here) ? 'Phòng này chưa có cuộc trò chuyện nào.' : 'Nhắn việc đầu tiên ở khung bên dưới.')));
+  arrange(talk, nodes);
   if (first || atEnd || chat.justSent()) talk.scrollTop = talk.scrollHeight;
+  voice?.hear();
 }
 
+// ── Voices ──────────────────────────────────────────────────────────────────
+
+const callerOf = (room) => people.get(room?.staff)?.name ?? WHO.claude;
+/** Who hears you when you talk now. */
+function partner() {
+  if (!visiting) return current?.director?.name ?? 'Giám đốc';
+  const room = roomById.get(visiting);
+  return room ? `${callerOf(room)}, phòng ${room.number}` : 'phiên mới';
+}
+/** What may be read aloud: in a room all that Claude says there, in the shared chat the director and the last word of everyone who is done. */
+function toHear() {
+  const rooms = visiting ? [roomById.get(visiting)].filter(Boolean) : [...roomById.values()];
+  const by = (room) => ({ room: room.id, who: room.staff ?? '', name: callerOf(room) });
+  const said = (id) => (talks.get(id)?.items ?? []).filter((item) => item.who === 'claude' || item.who === DIRECTOR);
+  const line = (id, item) => ({ key: `${id} ${item.at} ${item.text.length}`, at: item.at, text: item.text });
+  const lines = visiting ? rooms.flatMap((room) => said(room.id).map((item) => ({ ...by(room), ...line(room.id, item) }))) : [
+    ...said(DIRECTOR).map((item) => ({ room: DIRECTOR, who: DIRECTOR, name: partner(), ...line(DIRECTOR, item) })),
+    ...rooms.filter((room) => room.route === 'here' && room.state === 'idle').flatMap((room) => said(room.id).slice(-1).map((item) => ({ ...by(room), ...line(room.id, item), text: `${callerOf(room)} báo: ${item.text}` }))),
+  ];
+  const asks = rooms.flatMap((room) => (room.asks ?? []).map((ask) => ({ ...by(room), key: ask.request, text: askInWords(callerOf(room), ask, Boolean(visiting)) })));
+  return [...lines.sort((a, b) => a.at - b.at), ...asks];
+}
+
+let voice = null; // stays null without its files: typing works all the same
+let askInWords = null;
+const placeVoice = () => { if (voice) (world?.shown ? $('world') : $('voice-home')).append(voice.node); };
+async function loadVoice() {
+  try {
+    const [{ openVoice }, speech] = await Promise.all([import('/voice.js'), import('/speech.js')]);
+    askInWords = speech.askInWords;
+    voice = openVoice({
+      el, button, setText, partner,
+      order: chat.order, speak: chat.speak, put: chat.put,
+      lines: toHear,
+      speaking: (who) => world?.speaking(who),
+      done: () => { if (world?.shown) world.focus(); },
+    });
+    placeVoice();
+  } catch (error) {
+    // A window that was open before the last update still talks to the old office, which does not have these files.
+    console.error(error);
+    if ($('view-note').hidden) note('Để nói chuyện bằng giọng nói, đóng cửa sổ này rồi mở lại Văn phòng Claude từ desktop.');
+  }
+}
+
+const boss = openDirector({ el, setText });
 const people = openStaff({ el, button, setText, arrange, enter: (id) => enter(id), order: (...args) => chat.order(...args), allowed: () => chat.allowed });
 const chat = openChat({
   el, button, setText, people,
   follow,
-  redraw: () => { if (visiting) drawTalk(roomById.get(visiting)); },
+  redraw: () => drawTalk(),
 });
 
 $('visit-close').addEventListener('click', leave);
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !document.querySelector('dialog[open]')) leave(); });
+$('steps').checked = localStorage.getItem('office-steps') === 'yes';
+$('steps').addEventListener('change', () => { localStorage.setItem('office-steps', $('steps').checked ? 'yes' : 'no'); drawTalk(); });
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (world?.shown && world.typing) world.focus(); // first back to walking, then out of the room
+  else leave();
+});
+
+// ── The same office as a 3D game ────────────────────────────────────────────
+
+let world = null; // stays null when this computer cannot show it: the flat page has everything too
+let opening = null;
+function note(text) { setText($('view-note'), text); $('view-note').hidden = !text; }
+function showChat(is) {
+  document.body.classList.toggle('chat-away', !is);
+  setText($('chat-switch'), is ? 'Ẩn khung chat' : 'Hiện khung chat');
+}
+function showWorld(is) {
+  document.body.classList.toggle('in-world', is);
+  $('chat-switch').hidden = !is;
+  setText($('view-switch'), is ? 'Xem dạng phẳng' : 'Vào văn phòng 3D');
+  $('view-switch').hidden = false;
+  if (is) world.show(); else { world?.hide(); showChat(true); drawAllSteps(); }
+  placeVoice();
+}
+async function loadWorld() {
+  const { openWorld } = await import('/world.js');
+  world = openWorld({
+    root: $('world'), el, button, setText,
+    go: {
+      enter, startAt, seedOf,
+      allowed: () => chat.allowed,
+      recruit: () => people.recruit(),
+      director: () => { if (visiting) moveTo(null); showChat(true); readyToTalk(); },
+      write: () => { showChat(true); chat.focus(); },
+      flat: (why) => { showWorld(false); if (why) note(`${why} Đang xem dạng phẳng, mọi việc vẫn chạy.`); },
+    },
+    say: { linesOf, stateLine, clock },
+  });
+  if (current) world.update(inSight());
+}
+async function enterWorld() {
+  note('');
+  try {
+    if (!world) await (opening ??= loadWorld());
+    showWorld(true);
+  } catch (error) {
+    console.error(error);
+    opening = null;
+    showWorld(false);
+    // A window that was open before the last update still talks to the old office, which does not have the 3D files.
+    const missing = !(await fetch('/world.js', { method: 'GET' }).catch(() => null))?.ok;
+    note(missing ? 'Để vào văn phòng 3D, đóng cửa sổ này rồi mở lại Văn phòng Claude từ desktop.' : 'Máy này chưa mở được 3D nên đang xem dạng phẳng. Mọi việc vẫn chạy như thường.');
+  } finally { document.body.classList.remove('opening-world'); }
+}
+$('view-switch').addEventListener('click', () => {
+  const to = world?.shown ? 'flat' : '3d';
+  localStorage.setItem('office-view', to);
+  if (to === '3d') enterWorld(); else showWorld(false);
+});
+$('chat-switch').addEventListener('click', () => { showChat(document.body.classList.contains('chat-away')); world.focus(); });
 
 // ── Every second: clocks tick and the displays move on ──────────────────────
 
@@ -535,6 +751,7 @@ function everySecond() {
   document.body.dataset.sky = skyAt(now.getHours());
   setText($('clock'), timeOfDay(now));
   if (!current || offline()) return;
+  if (roomsOf(inSight()) !== drawn) render(current);
   for (const { parts, display, room } of offices.values()) {
     setText(parts.state, stateLine(room));
     for (const { lastChild: timer } of display.parts.doing.children) {
@@ -546,11 +763,17 @@ function everySecond() {
   const room = visiting && roomById.get(visiting);
   if (room) setText($('visit-state'), stateLine(room));
   else if (visiting) refreshVisit();
+  else showNow();
 }
 $('roof').innerHTML = drawRoof();
 everySecond();
 setInterval(everySecond, 1000);
 addEventListener('resize', drawAllSteps);
+
+chat.at(DIRECTOR, true);
+if (chat.allowed) loadVoice();
+if (localStorage.getItem('office-view') === 'flat') showWorld(false);
+else { document.body.classList.add('opening-world'); enterWorld(); }
 
 // ── Live updates ────────────────────────────────────────────────────────────
 
@@ -572,5 +795,6 @@ events.onerror = () => {
 events.onopen = () => {
   if (!offline()) return;
   online();
+  talks.clear(); // it may be a new office that counts from the start
   if (current) render(current);
 };

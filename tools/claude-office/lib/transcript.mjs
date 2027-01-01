@@ -3,7 +3,7 @@ import { open, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { contentIn, isLateWord, pictureIn, picturesSaid } from './pictures.mjs';
 
-const MAX_ITEMS = 80;
+const MAX_ITEMS = 60; // of what was said, and as many of what was done: a long job must not push the conversation out
 const MAX_STEPS = 400;
 const FIRST_READ = 2 * 1024 * 1024;
 const WIDER_READ = 16 * 1024 * 1024;
@@ -32,7 +32,7 @@ export function cleanRequest(raw) {
     return `${command[1].trim()} ${args.trim()}`.trim();
   }
   return text
-    .replace(/<(system-reminder|ide_[a-z_]+|local-command-[a-z]+|command-message|task-notification)\b[^>]*>[\s\S]*?<\/\1>/g, '')
+    .replace(/<(system-reminder|ide_[a-z_]+|local-command-[a-z]+|command-message|task-notification|noi-mieng)\b[^>]*>[\s\S]*?<\/\1>/g, '')
     .replace(/<\/?pasted_content\b[^>]*>/g, '')
     .trim();
 }
@@ -189,7 +189,8 @@ export class Conversation {
 
   #add(item) {
     this.items.push(item);
-    if (this.items.length > MAX_ITEMS) this.items.shift();
+    const alike = this.items.filter((i) => (i.who === 'tool') === (item.who === 'tool'));
+    if (alike.length > MAX_ITEMS) this.items.splice(this.items.indexOf(alike[0]), 1);
   }
 
   /** Steps whose result never came: the person stopped Claude or moved on. */

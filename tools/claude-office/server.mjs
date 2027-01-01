@@ -2,6 +2,7 @@
 // and passes on what you type to a Claude running for this office. Listens on this machine only.
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { existsSync, watch } from 'node:fs';
 import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -10,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Building, projectFolder, projectName, startFolder } from './lib/building.mjs';
 import { HostedClaude, MODES, findClaude } from './lib/claude.mjs';
+import { DIRECTOR, Minutes, callOff, planFor, unfinished, wordsFor } from './lib/director.mjs';
 import { HR_TEAM, askHr, assignAll, draftFor, hrRuns, pickFor } from './lib/hr.mjs';
 import { officeKey, refuse } from './lib/key.mjs';
 import { checkPictures, picturesSaid } from './lib/pictures.mjs';
@@ -19,6 +21,7 @@ import { hire, readStaff, tidyCandidate } from './lib/staff.mjs';
 import { TranscriptTail } from './lib/transcript.mjs';
 import { inTurn } from './lib/turns.mjs';
 import { codeVersion } from './lib/version.mjs';
+import { SPOKEN, Voice, isInstalled } from './lib/voice.mjs';
 
 const TOOL_DIR = path.dirname(fileURLToPath(import.meta.url));
 const HOME_PROJECT = path.resolve(TOOL_DIR, '..', '..');
@@ -27,12 +30,12 @@ const HR_FLOOR = 1;
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude');
 const PLAN_FILE = path.join(TOOL_DIR, 'building.json');
 const STAFFING_FILE = path.join(TOOL_DIR, 'staffing.json');
+const MINUTES_FILE = path.join(TOOL_DIR, 'director.json');
 const STAFF_DIR = path.join(CLAUDE_DIR, 'agents');
 
 const TICK = 1000;
 const SETTLE = 150;
 const DISPLAY_SPAN = 15 * 60_000; // how far back the wall displays go; app.js draws the same span
-const FEED_LENGTH = 40;
 const HOSTED_IDLE_FOR = 15 * 60_000; // then Claude goes home; the next message calls it back
 const START_WITHIN = 60_000;
 const LONGEST_MESSAGE = 50_000;
@@ -214,6 +217,116 @@ async function appoint(job) {
   }
 }
 
+// ── The director: one place to send a message to ────────────────────────────
+
+const minutes = new Minutes(await kept(MINUTES_FILE, 'giám đốc bắt đầu sổ mới'));
+const saveMinutes = keeper(MINUTES_FILE, minutes);
+const ROOMS_KNOWN_TO_DIRECTOR = 16;
+const AFTERTHOUGHT = 1500;
+let directorDoing = '';
+let atDirector = Promise.resolve();
+const underway = new Set(); // plans with people still waiting for their turn
+
+function directorSays(doing) { directorDoing = doing; look(); }
+
+/** One message after another, so the second already knows who the first one called in. */
+function direct({ text, mode, pictures: given, spoken }) {
+  const pictures = checkOrder({ text, mode, pictures: given });
+  const note = minutes.note({ who: 'you', text: text.trim() || picturesSaid(pictures.length) }, pictures);
+  look();
+  const turn = atDirector.then(async () => {
+    let answer;
+    try {
+      directorSays('Đang đọc và chia việc');
+      await meetStaff();
+      const command = await findClaude();
+      if (!command) throw new Error('Không tìm thấy Claude Code trên máy.');
+      const view = await survey();
+      const everyone = view.floors.flatMap((f) => f.rooms.map((r) => ({ ...r, project: f.name })));
+      const plan = await planFor({
+        text, pictures, staff, spoken: spoken === true, said: minutes.before(note),
+        rooms: everyone.sort((a, b) => (a.state === 'closed') - (b.state === 'closed') || b.since - a.since).slice(0, ROOMS_KNOWN_TO_DIRECTOR),
+        projects: view.floors.map(({ floor, name }) => ({ floor, name })),
+      }, (question) => askHr(command, question));
+      answer = minutes.note({ who: 'director', text: plan.reply, jobs: plan.jobs.map(({ who, name, task, step }) => ({ who, name, task, step, ...(step > 1 ? { waiting: true } : {}) })) });
+      if (!plan.jobs.length) return;
+      const work = { plan: plan.jobs, jobs: answer.jobs, step: 1, mode, pictures: given, spoken, claudes: new Map(), moved: new Map(), before: [] };
+      directorSays(`Đang gọi ${namesAt(work, 1)} vào làm`);
+      await callIn(work);
+      if (work.jobs.some((j) => j.waiting)) callTheRest(work);
+    } catch (error) {
+      if (!answer) minutes.strike(note); // your words go back to the box
+      throw error instanceof Refusal ? error : new Refusal(error.message);
+    } finally { directorSays(''); await saveMinutes(); }
+  });
+  atDirector = turn.catch(() => {});
+  return turn;
+}
+
+const namesAt = ({ plan }, step) => plan.filter((j) => j.step === step).map((j) => j.name).join(', ');
+
+/** Everyone whose turn it is comes in at the same time. */
+async function callIn(work) {
+  await Promise.all(work.plan.map(async (job, i) => {
+    if (job.step !== work.step) return;
+    const shown = work.jobs[i];
+    const place = job.room ?? (job.who ? `${job.floor} ${job.who}` : job); // whoever opened a room in an earlier step goes back to it
+    delete shown.waiting;
+    minutes.revision += 1;
+    try {
+      const room = work.moved.get(place) ?? job.room;
+      if (room && job.who) roster.assign(room, job.who, 'director');
+      shown.room = await sayInTurn({ ...(room ? { room } : { floor: job.floor, ticket: randomUUID(), staff: job.who }), text: wordsFor(job, work.plan, work.before), mode: work.mode, pictures: work.pictures, spoken: work.spoken });
+      work.claudes.set(job, hosted.get(shown.room));
+      work.moved.set(place, shown.room); // a session open elsewhere goes on in a room of its own
+    } catch (error) {
+      if (!(error instanceof Refusal)) warn('Không giao được việc', error);
+      shown.error = error instanceof Refusal ? error.message : 'Không gọi được người này, hãy nhắn lại.';
+    }
+    minutes.revision += 1;
+    look();
+  }));
+}
+
+/** Each step waits for everyone before it. When one of them is stopped or gets stuck, the rest are not called: they would build on nothing. */
+async function callTheRest(work) {
+  underway.add(work);
+  look();
+  try {
+    while (work.jobs.some((j) => j.waiting)) {
+      const done = work.plan.map((job, i) => ({ job, shown: work.jobs[i] })).filter(({ job }) => job.step === work.step);
+      work.before.push(...await Promise.all(done.map(reportOf(work))));
+      work.step += 1;
+      await callIn(work);
+      await saveMinutes();
+    }
+  } catch (error) {
+    if (!(error instanceof Refusal)) warn('Lỗi khi gọi người ở bước sau', error);
+    const why = error instanceof Refusal ? error.message : 'văn phòng gặp lỗi';
+    minutes.note({ who: 'director', text: `Mình chưa gọi ${callOff(work.jobs, why).join(', ')} vì ${why}. Muốn làm tiếp thì nhắn mình.` });
+  } finally {
+    underway.delete(work);
+    await saveMinutes();
+    look();
+  }
+}
+
+/** Waits for one person. @returns what they came to; throws the reason when nobody can go on from there */
+const reportOf = (work) => async ({ job, shown }) => {
+  if (shown.error) throw new Refusal(`${job.name} chưa nhận được việc`);
+  const claude = work.claudes.get(job);
+  while (claude && !claude.exited && claude.busy) {
+    await once(claude, 'change');
+    if (!claude.busy) await new Promise((resolve) => setTimeout(resolve, AFTERTHOUGHT)); // a message sent meanwhile is still the same job
+  }
+  if (claude?.stopped) throw new Refusal(`phần của ${job.name} đã bị dừng`);
+  if (!claude || claude.error || (claude.exited && !claude.result)) throw new Refusal(`phần của ${job.name} gặp lỗi`);
+  if (unfinished(claude.result)) throw new Refusal(`${job.name} chưa làm xong phần trước`);
+  return { name: job.name, reply: claude.result };
+};
+
+const whoIsNext = () => [...underway].filter((work) => work.jobs.some((j) => j.waiting)).map((work) => `Đợi ${namesAt(work, work.step)} xong sẽ gọi ${namesAt(work, work.step + 1)}`).join('. ');
+
 const SOURCES = { 'sdk-cli': 'Chương trình khác', 'claude-vscode': 'VS Code', 'claude-desktop': 'Ứng dụng Claude', cli: 'Terminal' };
 function modelName(id) {
   const match = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-|$)/.exec(id);
@@ -231,16 +344,6 @@ function activityOf(state, conversation) {
   // Waiting without a question on the table means a permission prompt.
   if (state === 'waiting' && !conversation.asking) return `Xin phép: ${conversation.activity}`;
   return conversation.activity;
-}
-
-/** The last things said and done in the open offices, newest first. */
-function feedOf(people, rooms) {
-  return people
-    .filter((p) => p.state !== 'closed' && p.talk)
-    .flatMap((p) => p.talk.items.slice(-FEED_LENGTH).map(({ who, kind, text, at, end, failed }) =>
-      ({ id: p.id, number: rooms[p.id], who, kind, text: text.length > 200 ? `${text.slice(0, 199)}…` : text, at, end, failed })))
-    .sort((a, b) => b.at - a.at)
-    .slice(0, FEED_LENGTH);
 }
 
 // ── Claudes working for this office ─────────────────────────────────────────
@@ -279,20 +382,27 @@ function shortName(text) {
 }
 class Refusal extends Error {}
 
-/** @returns the id of the room where the conversation goes on */
-async function say({ room, floor, text, mode, pictures: given, staff: wanted = 'auto' }) {
+/** @returns the pictures, checked */
+function checkOrder({ text, mode, pictures: given }) {
   let pictures;
   try { pictures = checkPictures(given); } catch (error) { throw new Refusal(error.message); }
   if (typeof text !== 'string' || !(text.trim() || pictures.length)) throw new Refusal('Chưa có nội dung để gửi.');
   if (text.length > LONGEST_MESSAGE) throw new Refusal(`Tin nhắn dài quá ${LONGEST_MESSAGE.toLocaleString('vi-VN')} ký tự.`);
   if (!Object.hasOwn(MODES, mode)) throw new Refusal('Không có cách làm việc này.');
+  return pictures;
+}
+
+/** @returns the id of the room where the conversation goes on */
+async function say({ room, floor, text, mode, pictures: given, staff: wanted = 'auto', spoken }) {
+  const pictures = checkOrder({ text, mode, pictures: given });
+  const words = spoken === true ? `${text}\n\n${SPOKEN}` : text;
 
   const present = hosted.get(room);
   if (present && !present.closed) {
     // Someone else takes over between two jobs, never in the middle of one.
     if (present.busy || present.staff === (personFor(room)?.id ?? '')) {
       present.setMode(mode);
-      present.say(text, pictures);
+      present.say(words, pictures);
       return room;
     }
     present.close();
@@ -316,7 +426,7 @@ async function say({ room, floor, text, mode, pictures: given, staff: wanted = '
   roster.sitDown(options.id, person?.id ?? '');
   partingWords.delete(options.id);
   const claude = host({ command, cwd: place.cwd, mode, person, ...options });
-  claude.say(text, pictures);
+  claude.say(words, pictures);
   let late;
   try {
     await Promise.race([claude.ready, new Promise((_, no) => { late = setTimeout(() => no(new Error('Claude mở quá lâu.')), START_WITHIN); })]);
@@ -330,7 +440,15 @@ async function say({ room, floor, text, mode, pictures: given, staff: wanted = '
 
 const sayInTurn = inTurn(say);
 
+/** Your voice in, their voices out. All of it stays on this computer. */
+const voice = new Voice();
+const withVoice = (use) => async (order) => {
+  if (!isInstalled()) throw new Refusal('Chưa cài giọng nói. Chạy lệnh node voice-setup.mjs trong thư mục tools/claude-office một lần.');
+  try { return await use(order); } catch (error) { throw new Refusal(error.message); }
+};
+
 const ORDERS = {
+  '/api/direct': async (order) => { await direct(order); return {}; },
   '/api/say': async (order) => {
     await meetStaff();
     if (order.staff && order.staff !== 'auto' && !staff.some((p) => p.id === order.staff)) throw new Refusal('Người này không còn làm ở đây.');
@@ -365,7 +483,18 @@ const ORDERS = {
     if (!hosted.get(room)?.answer(request, { allow: allow === true, answers })) throw new Refusal('Câu hỏi này không còn chờ nữa.');
     return {};
   },
+  /** One choice for every room at work here. A room busy with a plan keeps to the plan. */
+  '/api/mode': async ({ mode }) => {
+    if (!Object.hasOwn(MODES, mode)) throw new Refusal('Không có cách làm việc này.');
+    for (const claude of hosted.values()) if (!claude.closed && claude.mode !== 'plan') claude.setMode(mode);
+    for (const work of underway) if (work.mode !== 'plan') work.mode = mode; // those still to be called too
+    look();
+    return {};
+  },
   '/api/stop': async ({ room }) => { hosted.get(room)?.stop(); return {}; },
+  '/api/voice/wake': withVoice(async () => { await voice.wake(); return {}; }),
+  '/api/voice/hear': withVoice((order) => voice.hear(order)),
+  '/api/voice/read': withVoice((order) => voice.read(order)),
 };
 
 async function takeOrder(request, response, handle) {
@@ -453,6 +582,7 @@ async function survey() {
   for (const p of people) folders.set(p.floor, projectFolder(p.cwd));
 
   const displayFrom = Date.now() - DISPLAY_SPAN;
+  const { called } = minutes;
   const floors = new Map();
   for (const p of people) {
     const working = p.state === 'busy' || p.state === 'waiting';
@@ -468,6 +598,7 @@ async function survey() {
       reply: p.talk?.reply ?? '',
       route: routeOf(p.id, open.has(p.id)),
       staff: roster.who(p.id),
+      called: called.has(p.id),
       atDesk: roster.atDesk(p.id) === roster.who(p.id),
       mode: hosted.get(p.id)?.mode,
       asks: hosted.get(p.id)?.asks ?? [],
@@ -487,8 +618,8 @@ async function survey() {
   return {
     home: HOME_FLOOR,
     floors: [...floors.values()].sort((a, b) => b.floor - a.floor),
-    feed: feedOf(people, rooms),
     staff: staff.map(({ id, name, title, description }) => ({ id, name, title, description })),
+    director: { ...DIRECTOR, doing: directorDoing, next: whoIsNext(), revision: minutes.revision },
     hr: { floor: HR_FLOOR, team: HR_TEAM.map((m) => ({ ...m, doing: hrDoing[m.id] })) },
   };
 }
@@ -502,7 +633,17 @@ const PAGES = {
   '/scene.js': ['scene.js', 'text/javascript'],
   '/pictures.js': ['pictures.js', 'text/javascript'],
   '/staff.js': ['staff.js', 'text/javascript'],
+  '/director.js': ['director.js', 'text/javascript'],
+  '/world.js': ['world.js', 'text/javascript'],
+  '/plan.js': ['plan.js', 'text/javascript'],
+  '/kit.js': ['kit.js', 'text/javascript'],
+  '/three.js': ['vendor/three.js', 'text/javascript'],
+  '/voice.js': ['voice.js', 'text/javascript'],
+  '/speech.js': ['speech.js', 'text/javascript'],
+  '/mic.js': ['mic.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
+  '/world.css': ['world.css', 'text/css'],
+  '/voice.css': ['voice.css', 'text/css'],
   '/office.ico': ['office.ico', 'image/x-icon'],
 };
 const viewers = new Set();
@@ -551,14 +692,15 @@ const server = http.createServer(async (request, response) => {
   }
   if (pathname.startsWith('/api/talk/')) {
     // Only sessions that already have an office can be opened, so the id never becomes a file path.
-    const tail = tails.get(pathname.slice('/api/talk/'.length));
+    const id = pathname.slice('/api/talk/'.length);
+    const items = id === DIRECTOR.id ? minutes.items : tails.get(id)?.conversation.items;
     response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
-      .end(JSON.stringify({ items: tail?.conversation.items ?? [] }));
+      .end(JSON.stringify({ items: items ?? [] }));
     return;
   }
   const asked = /^\/api\/picture\/([\w-]+)\/(\d{1,15})\/(\d{1,3})$/.exec(pathname);
   if (asked) {
-    const picture = await tails.get(asked[1])?.picture(Number(asked[2]), Number(asked[3])).catch(() => null);
+    const picture = asked[1] === DIRECTOR.id ? minutes.picture(Number(asked[2]), Number(asked[3])) : await tails.get(asked[1])?.picture(Number(asked[2]), Number(asked[3])).catch(() => null);
     if (!picture) { response.writeHead(404).end(); return; }
     response.writeHead(200, { 'Content-Type': picture.type, 'Cache-Control': 'private, max-age=86400' }).end(picture.bytes);
     return;
@@ -601,13 +743,14 @@ function watchForChanges() {
 
 /** Work in progress keeps the office open after the window closes. Otherwise everyone goes home, then the lights go out. */
 async function closeUp() {
+  voice.close();
   const leaving = [...hosted.values()].map((claude) => new Promise((done) => { claude.on('gone', done); claude.close(); }));
   await Promise.race([Promise.all(leaving), new Promise((done) => setTimeout(done, 5000))]);
   process.exit(0);
 }
 
 async function tick() {
-  const working = [...hosted.values()].some((claude) => claude.busy);
+  const working = directorDoing || underway.size > 0 || [...hosted.values()].some((claude) => claude.busy);
   for (const claude of hosted.values()) if (!claude.busy && !claude.closed && Date.now() - claude.lastUsed > HOSTED_IDLE_FOR) claude.close();
   if (viewers.size) {
     await look();

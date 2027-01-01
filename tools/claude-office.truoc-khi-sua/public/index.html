@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Văn phòng Claude</title>
+  <link rel="icon" href="/office.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="city">
+    <header class="roof">
+      <h1 class="sign">Văn phòng Claude</h1>
+      <p class="summary" id="summary" role="status">Đang mở cửa tòa nhà…</p>
+    </header>
+    <main class="tower" id="tower"></main>
+    <div class="street" aria-hidden="true"></div>
+  </div>
+
+  <aside class="visit" id="visit" aria-labelledby="visit-name" hidden>
+    <header class="visit-head">
+      <span class="plate" id="visit-number"></span>
+      <h2 id="visit-name" tabindex="-1"></h2>
+      <button type="button" id="visit-close">Rời phòng</button>
+      <p id="visit-state"></p>
+      <dl id="visit-facts"></dl>
+    </header>
+    <ol class="talk" id="talk" tabindex="0" aria-label="Hội thoại gần đây"></ol>
+  </aside>
+</body>
+</html>

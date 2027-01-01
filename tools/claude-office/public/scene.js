@@ -1,8 +1,8 @@
 // Everything drawn: the person at the sit-stand desk, the furniture, the roof garden and the small signs.
 // Static drawings only: no session text ever goes through here.
 
-const HAIR = ['#2b2320', '#4a3226', '#1d2430', '#6b4a2f', '#3a2a3d', '#23302b'];
-const SKIN = ['#e9b98f', '#d99f74', '#f0c8a4', '#c98c62', '#e3ae86', '#d7a07a'];
+export const HAIR = ['#2b2320', '#4a3226', '#1d2430', '#6b4a2f', '#3a2a3d', '#23302b'];
+export const SKIN = ['#e9b98f', '#d99f74', '#f0c8a4', '#c98c62', '#e3ae86', '#d7a07a'];
 
 const HAIRCUTS = [
   '<path d="M106 72c0-17 9-25 22-25s22 8 22 25c-3-8-7-12-13-13-9 3-20 3-25 0-3 3-5 7-6 13z"/>',

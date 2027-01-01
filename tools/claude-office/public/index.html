@@ -6,6 +6,8 @@
   <title>Văn phòng Claude</title>
   <link rel="icon" href="/office.ico">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/world.css">
+  <link rel="stylesheet" href="/voice.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -13,8 +15,13 @@
     <h1>Văn phòng Claude</h1>
     <p class="summary" id="summary" role="status">Đang mở cửa tòa nhà…</p>
     <div class="calls" id="calls"></div>
+    <button type="button" class="view-switch" id="chat-switch" hidden>Ẩn khung chat</button>
+    <button type="button" class="view-switch" id="view-switch" hidden>Xem dạng phẳng</button>
     <p class="clock"><span id="live">Trực tiếp</span> <time id="clock"></time></p>
   </header>
+
+  <p class="view-note" id="view-note" role="status" hidden></p>
+  <div class="world" id="world" hidden></div>
 
   <div class="site">
     <div class="building">
@@ -22,19 +29,14 @@
       <main class="tower" id="tower"></main>
     </div>
 
-    <aside class="feed" id="feed" aria-labelledby="feed-title">
-      <h2 id="feed-title">Đang diễn ra</h2>
-      <ol id="feed-list"></ol>
-      <p class="feed-empty" id="feed-empty">Khi có phiên đang mở, từng việc Claude làm sẽ hiện ở đây.</p>
-    </aside>
-
-    <aside class="visit" id="visit" aria-labelledby="visit-name" hidden>
+    <aside class="visit" id="visit" aria-labelledby="visit-name">
       <header class="visit-head">
         <span class="plate" id="visit-number"></span>
         <h2 id="visit-name" tabindex="-1"></h2>
-        <button type="button" id="visit-close">Rời phòng</button>
+        <button type="button" id="visit-close" hidden>Rời phòng</button>
         <p id="visit-state"></p>
-        <details id="visit-more">
+        <label class="steps-too" id="steps-too"><input type="checkbox" id="steps"> Hiện từng bước</label>
+        <details id="visit-more" hidden>
           <summary>Chi tiết phiên</summary>
           <dl id="visit-facts"></dl>
         </details>
@@ -45,10 +47,12 @@
         </div>
       </header>
       <ol class="talk" id="talk" tabindex="0" aria-label="Hội thoại gần đây"></ol>
+      <ul class="now" id="now" aria-label="Phòng đang làm việc"></ul>
       <div class="asks" id="asks" role="region" aria-label="Claude đang chờ bạn"></div>
       <div class="compose" id="compose">
         <p class="trouble" id="trouble" role="alert"></p>
         <p class="hint" id="hint"></p>
+        <div id="voice-home"></div>
         <ul class="pictures" id="pictures" aria-label="Ảnh sẽ gửi"></ul>
         <textarea id="message" rows="2" aria-label="Tin nhắn cho Claude" aria-describedby="hint"></textarea>
         <div class="compose-row">
@@ -56,7 +60,7 @@
           <select id="mode">
             <option value="manual">Hỏi tôi trước khi làm</option>
             <option value="acceptEdits">Tự sửa tệp, còn lại thì hỏi</option>
-            <option value="auto">Tự quyết, chỉ hỏi việc rủi ro</option>
+            <option value="auto">Tự xác nhận, trừ việc rủi ro</option>
             <option value="plan">Chỉ lên kế hoạch</option>
           </select>
           <input type="file" id="picture-file" accept="image/*" multiple hidden>

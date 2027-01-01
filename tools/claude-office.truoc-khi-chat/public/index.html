@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Văn phòng Claude</title>
+  <link rel="icon" href="/office.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="lobby">
+    <h1>Văn phòng Claude</h1>
+    <p class="summary" id="summary" role="status">Đang mở cửa tòa nhà…</p>
+    <div class="calls" id="calls"></div>
+    <p class="clock"><span id="live">Trực tiếp</span> <time id="clock"></time></p>
+  </header>
+
+  <div class="site">
+    <div class="building">
+      <div class="roof" id="roof" aria-hidden="true"></div>
+      <main class="tower" id="tower"></main>
+    </div>
+
+    <aside class="feed" id="feed" aria-labelledby="feed-title">
+      <h2 id="feed-title">Đang diễn ra</h2>
+      <ol id="feed-list"></ol>
+      <p class="feed-empty" id="feed-empty">Khi có phiên đang mở, từng việc Claude làm sẽ hiện ở đây.</p>
+    </aside>
+
+    <aside class="visit" id="visit" aria-labelledby="visit-name" hidden>
+      <header class="visit-head">
+        <span class="plate" id="visit-number"></span>
+        <h2 id="visit-name" tabindex="-1"></h2>
+        <button type="button" id="visit-close">Rời phòng</button>
+        <p id="visit-state"></p>
+        <dl id="visit-facts"></dl>
+      </header>
+      <ol class="talk" id="talk" tabindex="0" aria-label="Hội thoại gần đây"></ol>
+    </aside>
+  </div>
+
+  <div class="tip" id="tip" hidden></div>
+</body>
+</html>

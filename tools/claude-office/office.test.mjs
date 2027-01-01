@@ -96,6 +96,15 @@ test('tin nhắn gửi khi Claude đang làm dở vẫn hiện là lời bạn, 
   assert.equal(c.doing[0].kind, 'run');
 });
 
+test('việc dài nhiều bước không đẩy lời trò chuyện ra ngoài', () => {
+  const c = new Conversation();
+  c.push(user('làm trang quán'));
+  for (let i = 0; i < 200; i += 1) c.push(claude(call(`b${i}`, 'Bash', { command: `lệnh ${i}` })));
+  assert.equal(c.items[0].text, 'làm trang quán');
+  assert.equal(c.items.length, 61);
+  assert.match(c.items.at(-1).text, /199/);
+});
+
 test('việc ghi sổ nội bộ không hiện ra', () => {
   assert.equal(describeTool('mcp__ccd_turn__update_plan', {}), null);
   assert.equal(describeTool('mcp__x__list_files', {}), 'Dùng công cụ list files');

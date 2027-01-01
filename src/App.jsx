@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { fetchApi } from "./api.js";
 import PageNavigation from "./components/PageNavigation.jsx";
+import PocketDock from "./components/PocketDock.jsx";
 import SectionNavigator from "./components/SectionNavigator.jsx";
 import ScrollProgress from "./components/ScrollProgress.jsx";
 import ScrollToLocation from "./components/ScrollToLocation.jsx";
@@ -39,6 +40,7 @@ export default function App() {
             </main>
           </div>
           <SectionNavigator />
+          <PocketDock />
         </div>
       </ShiftNotificationProvider>
     </OrderProvider>

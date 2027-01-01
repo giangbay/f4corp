@@ -52,6 +52,7 @@ export class HostedClaude extends EventEmitter {
   busy = false;
   error = '';
   draft = '';
+  result = ''; // the last words of the last job
   mode;
   lastUsed = Date.now();
   closed = false;
@@ -96,11 +97,14 @@ export class HostedClaude extends EventEmitter {
   get pid() { return this.#child.pid; }
   /** Settles once Claude has the conversation open; rejects if it never gets that far. */
   get ready() { return this.#ready.promise; }
+  /** The last job was cut short by the person. */
+  get stopped() { return this.#stopping; }
   /** Questions and permissions on the table. */
   get asks() { return [...this.#asks.values()].map(({ input, ...shown }) => shown); }
 
   say(text, pictures = []) {
     this.error = '';
+    this.result = '';
     this.busy = true;
     this.#stopping = false;
     this.lastUsed = Date.now();
@@ -177,6 +181,7 @@ export class HostedClaude extends EventEmitter {
       this.emit('change');
     } else if (message.type === 'result') {
       this.busy = false;
+      this.result = String(message.result ?? '');
       this.lastUsed = Date.now();
       this.#setDraft('');
       if (message.is_error && !this.#stopping) this.error = message.result || message.errors?.join('\n') || 'Claude gặp lỗi và dừng lại. Hãy nhắn lại.';

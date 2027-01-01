@@ -1,6 +1,7 @@
 // The HR team. Short runs of Claude that only read what they are given: no tools, no files, no session left behind.
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { contentOf } from './pictures.mjs';
 
 const ANSWER_WITHIN = 60_000;
 const LONGEST_NEED = 3000;
@@ -19,16 +20,16 @@ const RECRUITER = `Bạn là ${HR_TEAM[1].name}, phụ trách tuyển dụng c�
 /** Processes HR started: they are not offices. */
 export const hrRuns = new Set();
 
-export function askHr(command, { system, prompt, schema, model }, start = spawn) {
+export function askHr(command, { system, prompt, schema, model, pictures = [], by = 'Phòng Nhân sự' }, start = spawn) {
   return new Promise((resolve, reject) => {
     const args = ['-p', '--safe-mode', '--no-session-persistence', '--tools', '', '--model', model,
-      '--output-format', 'json', '--system-prompt', system, '--json-schema', JSON.stringify(schema)];
+      ...(pictures.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json']), '--system-prompt', system, '--json-schema', JSON.stringify(schema)];
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^CLAUDE(CODE$|_CODE_)/i.test(key)));
     const child = start(command[0], [...command.slice(1), ...args], { cwd: tmpdir(), env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     hrRuns.add(child.pid);
     let said = '';
     let complaints = '';
-    const late = setTimeout(() => { child.kill(); reject(new Error('Phòng Nhân sự trả lời quá lâu.')); }, ANSWER_WITHIN);
+    const late = setTimeout(() => { child.kill(); reject(new Error(`${by} trả lời quá lâu.`)); }, ANSWER_WITHIN);
     const done = () => { clearTimeout(late); setTimeout(() => hrRuns.delete(child.pid), 5000).unref(); };
     child.stdout.setEncoding('utf8').on('data', (chunk) => { said += chunk; });
     child.stderr.setEncoding('utf8').on('data', (chunk) => { complaints = (complaints + chunk).slice(-300); });
@@ -37,12 +38,12 @@ export function askHr(command, { system, prompt, schema, model }, start = spawn)
     child.on('close', () => {
       done();
       try {
-        const answer = JSON.parse(said);
+        const answer = JSON.parse(pictures.length ? said.split('\n').findLast((line) => line.includes('"type":"result"')) : said);
         if (answer.is_error || !answer.structured_output) throw new Error(answer.result || 'không có câu trả lời');
         resolve(answer.structured_output);
-      } catch (error) { reject(new Error(`Phòng Nhân sự không trả lời được: ${complaints.trim() || error.message}`)); }
+      } catch (error) { reject(new Error(`${by} không trả lời được: ${complaints.trim() || error.message}`)); }
     });
-    child.stdin.end(prompt);
+    child.stdin.end(pictures.length ? `${JSON.stringify({ type: 'user', message: { role: 'user', content: contentOf(prompt, pictures) } })}\n` : prompt);
   });
 }
 
